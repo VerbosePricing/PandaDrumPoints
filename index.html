@@ -96,6 +96,14 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
 .meter{position:relative;height:22px;border-radius:11px;background:var(--line);overflow:hidden}
 .meter b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
 .meter i{display:block;height:100%;width:0;background:var(--good)}
+.scroll{overflow-x:auto;max-width:100%}
+.ht{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.ht th{text-align:right;font-weight:700;color:var(--soft);padding:4px 4px;border-bottom:2px solid var(--line);white-space:nowrap}
+.ht th:first-child,.ht td:first-child{text-align:left}
+.ht td{text-align:right;padding:5px 4px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ht td:first-child{display:flex;align-items:center;gap:6px}
+.ht tr.cur td{background:color-mix(in srgb,#ffd23f 30%,transparent)}
+.ht .ok{color:var(--good);font-weight:700}.ht .meh{color:#d08a00;font-weight:700}.ht .bad{color:var(--bad);font-weight:700}
 .calrow{display:flex;gap:6px;flex-wrap:wrap}
 .calrow .chip{opacity:.3}.calrow .chip.got{opacity:1}.calrow .chip.cur{opacity:1;box-shadow:0 0 0 3px var(--ink)}
 .party{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,10,12,.55);z-index:5;padding:20px}
@@ -313,10 +321,15 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
         <p class="sub" style="font-size:14px;margin-top:-6px">Each hit should jump the green bar past the dark line. If it doesn’t, pick High sensitivity or move the iPad closer.</p>
         <div class="now"><div class="big" id="mBig">–</div><div><p id="mHeard">Hit any tongue on the drum.</p><small id="mHz"></small></div></div>
         <div>
-          <h2 style="font-size:22px">Tune the app to her drum</h2>
+          <h2 style="font-size:22px" id="tuneH">Tune the app to this drum</h2>
           <p class="sub">Hit each note when it lights up, once each. Takes 30 seconds and makes listening much more reliable.</p>
           <div class="calrow" id="calRow"></div>
-          <div class="row"><button class="pill" id="calGo">Start tuning</button><button class="pill" id="calReset">Reset tuning</button></div>
+          <div class="row"><button class="pill" id="calGo">Start tuning</button><button class="pill" id="calBack" disabled>Redo last note</button><button class="pill" id="calReset">Reset tuning</button></div>
+        </div>
+        <div>
+          <h2 style="font-size:22px">What the mic hears</h2>
+          <p class="sub" style="font-size:15px"><b>Usual</b> is the standard pitch for each note, <b>Tuned</b> is what tuning saved, <b>Heard</b> is the last hit. <b>Off</b> is in cents: 100 cents is one half-step, and within 30 is great.</p>
+          <div class="scroll"><table class="ht" id="hzTable"></table></div>
         </div>
         <div>
           <h2 style="font-size:22px">Mic sensitivity</h2>
@@ -532,7 +545,7 @@ function listenLoop(){
   if(view==='mic'){$('mLevel').style.width=dbPct(r)+'%';$('mThr').style.left=dbPct(mic.thr)+'%'}
   if(mic.pending){
     mic.pending.pk=Math.max(mic.pending.pk,pk);
-    if(now-mic.pending.t>35){const f=yin(mic.buf,mic.rate);if(f)mic.pending.fs.push(octaveFix(f,mic.buf,mic.pending.pre,mic.rate))}
+    if(now-mic.pending.t>35){const f=yin(mic.buf,mic.rate);if(f){const g=octaveFix(f,mic.buf,mic.pending.pre,mic.rate);mic.pending.fs.push(g);mic.pending.raw.push(f)}}
     if(mic.pending.fs.length>=4||now-mic.pending.t>220){
       const p=mic.pending,fs=p.fs.sort((a,b)=>a-b);mic.pending=null;
       // auto-level: aim for hits peaking around half scale
@@ -540,13 +553,13 @@ function listenLoop(){
       const nb=Math.min(60,Math.max(1,mic.boost*adj)),ratio=nb/mic.boost;
       mic.boost=nb;mic.gain.gain.value=nb;ls.set('pandaBoost',nb);
       mic.floor*=ratio;mic.hist=mic.hist.map(v=>v*ratio);mic.last=now;
-      if(fs.length)gotPitch(fs[Math.floor(fs.length/2)]);
+      if(fs.length){const raw=p.raw.sort((a,b)=>a-b);gotPitch(fs[Math.floor(fs.length/2)],raw[Math.floor(raw.length/2)])}
       else if(view==='mic'&&calIdx<0)$('mHeard').textContent='I heard a tap but couldn\u2019t tell the note. Try a firmer hit in the middle of the tongue.';
     }
   }else{
     const base=mic.hist.length?Math.min(...mic.hist):r;
     mic.thr=Math.max(0.0025/sens,mic.floor*(sens>=2?2:sens<=0.5?4:2.8));
-    if(now>mic.warm&&now>quietUntil&&now-mic.last>200&&r>mic.thr&&r>base*1.6){mic.pending={t:now,fs:[],pk:pk,pre:mic.ring[(mic.ri+1)%4]};mic.last=now;if(view==='rhythm')rHit(null,now-30)}
+    if(now>mic.warm&&now>quietUntil&&now-mic.last>200&&r>mic.thr&&r>base*1.6){mic.pending={t:now,fs:[],raw:[],pk:pk,pre:mic.ring[(mic.ri+1)%4]};mic.last=now;if(view==='rhythm')rHit(null,now-30)}
     // background level: drops quickly to quiet moments, rises only very slowly (so a ringing drum isn't mistaken for noise)
     if(r<mic.floor)mic.floor=mic.floor*0.8+r*0.2;else if(r<mic.thr)mic.floor=mic.floor*0.999+r*0.001;
   }
@@ -555,18 +568,40 @@ function listenLoop(){
   requestAnimationFrame(listenLoop);
 }
 const dbPct=v=>Math.max(0,Math.min(100,(20*Math.log10(Math.max(v,1e-6))+70)/65*100));
-function gotPitch(f){
-  if(view==='mic')$('mHz').textContent=`${Math.round(f)} Hz`;
-  if(calIdx>=0){calStep(f);return}
+const hz=f=>`${Math.round(f)} Hz`;
+const cents=(f,ref)=>Math.round(1200*Math.log2(f/ref));
+const signed=c=>(c>0?'+':c<0?'−':'')+Math.abs(c);
+const lastHeard={};
+function gotPitch(f,raw){
+  const moved=raw&&Math.abs(raw-f)>3?` (sounded like ${hz(raw)}; the octave check moved it down)`:'';
+  if(calIdx>=0){calStep(f,moved);return}
   const k=classify(f);
-  if(k){flash(k);heard(k,'mic')}
-  else if(view==='mic'){$('mBig').textContent='?';$('mBig').style.background='var(--line)';$('mHeard').textContent='Hmm, that didn’t sound like a drum note. Try again, or tune the app.'}
+  if(k){
+    lastHeard[k]=f;
+    if(view==='mic'){const ref=freqOf(k);$('mHz').textContent=`Heard ${hz(f)}${moved} → ${NOTES[k].say}. Expected ${hz(ref)}${cal[k]?' (tuned)':''}, off by ${signed(cents(f,ref))} cents.`;renderHz()}
+    flash(k);heard(k,'mic');
+  }else if(view==='mic'){
+    const [nk]=nearest(f);
+    $('mBig').textContent='?';$('mBig').style.background='var(--line)';$('mHeard').textContent='That didn’t match any note on this drum.';
+    $('mHz').textContent=`Heard ${hz(f)}${moved}. Closest is ${NOTES[nk].say} at ${hz(freqOf(nk))}, off by ${signed(cents(f,freqOf(nk)))} cents (needs to be within 90). Try tuning the app.`;
+  }
+}
+function renderHz(){
+  const t=$('hzTable');if(!t)return;
+  const cur=calIdx>=0?ORDER[calIdx]:null;
+  t.innerHTML='<thead><tr><th>Note</th><th>Usual</th><th>Tuned</th><th>Heard</th><th>Off</th></tr></thead><tbody>'+ORDER.map(k=>{
+    const n=NOTES[k],tuned=calIdx>=0?calTmp[k]:cal[k],h=calIdx>=0?calTmp[k]:lastHeard[k],ref=tuned||n.f;
+    let off='',cls='';
+    if(h&&calIdx<0){const c=cents(h,ref);off=`${signed(c)}`;cls=Math.abs(c)<30?'ok':Math.abs(c)<60?'meh':'bad'}
+    else if(h&&calIdx>=0){const c=cents(h,n.f);off=`${signed(c)}`;cls=Math.abs(c)<60?'ok':Math.abs(c)<150?'meh':'bad'}
+    return`<tr class="${k===cur?'cur':''}"><td><span class="chip" style="background:${n.c}">${numHTML(k)}</span> ${n.say}</td><td>${hz(n.f)}</td><td>${tuned?hz(tuned):'—'}</td><td>${h?hz(h):'—'}</td><td class="${cls}">${off||'—'}</td></tr>`}).join('')+'</tbody>';
 }
 
 // ---------- tuning ----------
 let calIdx=-1,calTmp={};
 function renderCal(){
   $('calRow').innerHTML=ORDER.map((k,i)=>`<span class="chip${(calIdx>=0?calTmp[k]:cal[k])?' got':''}${i===calIdx?' cur':''}" style="background:${NOTES[k].c}">${numHTML(k)}</span>`).join('');
+  $('tuneH').textContent=`Tune the app to the ${P.short}`;
   const n=Object.keys(cal).length;$('calTxt').textContent=n===ORDER.length?`Tuned to the ${P.short}`:'Not tuned yet';
 }
 async function calStart(){
@@ -574,17 +609,31 @@ async function calStart(){
   calIdx=0;calTmp={};nextCal();
 }
 function nextCal(){
-  const k=ORDER[calIdx];setWant(k);renderCal();
+  const k=ORDER[calIdx];setWant(k);renderCal();renderHz();$('calBack').disabled=calIdx===0;
   $('mBig').innerHTML=numHTML(k);$('mBig').style.background=NOTES[k].c;$('mHeard').textContent=`Tuning: hit ${NOTES[k].say} once`;
 }
-function calStep(f){
-  const k=ORDER[calIdx],prev=calIdx?calTmp[ORDER[calIdx-1]]:0;
-  // heard the octave overtone instead of the note itself? use the note
-  if(prev&&f>NOTES[k].f*1.6&&f/2>prev*1.03)f=f/2;
-  if(prev&&f<prev*1.03){$('mHeard').textContent=`That sounded lower than the last one. Hit ${NOTES[k].say} again.`;return}
+let calLastT=0;
+function calStep(f,moved=''){
+  const now=performance.now();if(now-calLastT<600)return;   // same hit still ringing
+  const k=ORDER[calIdx],pk=calIdx?ORDER[calIdx-1]:null,prev=pk?calTmp[pk]:0,say=NOTES[k].say;
+  const again=(msg)=>{$('mHeard').textContent=msg;$('mHz').textContent=`Heard ${hz(f)}${moved}. Usual pitch for ${say} is ${hz(NOTES[k].f)}.`};
+  if(!pk){
+    // first note: must be roughly the usual pitch (or its octave overtone)
+    if(Math.abs(cents(f,NOTES[k].f)-1200)<300){f/=2;moved=moved||' (sounded an octave high, so it was halved)'}
+    if(Math.abs(cents(f,NOTES[k].f))>600){again(`That was ${hz(f)}, which doesn’t sound like ${say} (usually about ${hz(NOTES[k].f)}). Hit ${say} again.`);return}
+  }else{
+    // every later note must sit the right distance above the one before it
+    const want=cents(NOTES[k].f,NOTES[pk].f);let got=cents(f,prev);
+    if(Math.abs(got-1200-want)<90){f/=2;got-=1200;moved=moved||' (sounded an octave high, so it was halved)'}
+    if(Math.abs(got-want)>90){
+      const exp=prev*Math.pow(2,want/1200);
+      again(`That was ${hz(f)}. After ${NOTES[pk].say} at ${hz(prev)}, ${say} should be about ${hz(exp)}. Hit ${say} again${got<0?'':' — or tap “Redo last note” if ' + NOTES[pk].say + ' was wrong'}.`);return}
+  }
+  calLastT=now;
   calTmp[k]=f;calIdx++;
+  $('mHz').textContent=`${cap(NOTES[k].say)}: heard ${hz(f)}${moved}. Usual is ${hz(NOTES[k].f)} (${signed(cents(f,NOTES[k].f))} cents).`;
   if(calIdx<ORDER.length){nextCal();return}
-  cal=calTmp;ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal();
+  cal=calTmp;ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal();renderHz();$('calBack').disabled=true;
   $('mBig').textContent='★';$('mBig').style.background='var(--good)';$('mHeard').textContent='All tuned! Now hit any note to test.';fanfare();
 }
 
@@ -705,6 +754,7 @@ function renderHome(){
 }
 function setProfile(p){
   prof=p;P=PROFILES[p];ORDER=P.order;ls.set('pandaProfile',p);
+  for(const k in lastHeard)delete lastHeard[k];
   rot=ls.get(K('pandaRot'),0);cal=ls.get(K('pandaCal'),{});best=ls.get(K('pandaStars2'),{});
   mountDrum();renderHome();
 }
@@ -934,13 +984,14 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   const g=b.dataset.go;
   if(g==='echo'){E.state='idle';E.seq=[];E.round=0;E.score=0;E.hearts=3;show('echo','Copy me','Listen, then play it back');echoRender();$('eGo').textContent='Start';$('eStatus').textContent='Press Start. Watch and listen, then copy!';$('eSmall').textContent='Each note you get right is 10 points.'}
   if(g==='hunt'){H.state='idle';H.round=0;H.score=0;H.target=null;show('hunt','Find the number','Hit it fast for bonus points');huntRender();$('hGo').textContent='Start';$('hStatus').textContent='Press Start!'}
-  if(g==='mic'){show('mic','Mic setup','Let the app hear the drum');renderCal()}
+  if(g==='mic'){show('mic','Mic setup','Let the app hear the drum');renderCal();renderHz()}
   if(g==='rhythm'){show('rhythm','Beat bubbles','Hit the drum on the beat');rReset();rRenderLevels()}
 });
-$('micChip').onclick=()=>{show('mic','Mic setup','Let the app hear the drum');renderCal()};
+$('micChip').onclick=()=>{show('mic','Mic setup','Let the app hear the drum');renderCal();renderHz()};
 $('mOn').onclick=startMic;
 $('calGo').onclick=calStart;
-$('calReset').onclick=()=>{cal={};ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal()};
+$('calBack').onclick=()=>{if(calIdx>0){calIdx--;delete calTmp[ORDER[calIdx]];nextCal()}};
+$('calReset').onclick=()=>{cal={};ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal();renderHz();$('calBack').disabled=true;$('mHz').textContent='Tuning cleared — using the usual pitches.'}
 $('eGo').onclick=echoStart;
 $('rGo').onclick=()=>{startMic();rStart(false)};
 $('rListen').onclick=()=>rStart(true);
