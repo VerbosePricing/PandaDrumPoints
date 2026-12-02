@@ -93,8 +93,9 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
 .pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .tip{color:var(--soft);font-size:15px;margin-top:14px}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:12px}
-.meter{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
-.meter i{display:block;height:100%;width:0;background:var(--good);transition:width .05s}
+.meter{position:relative;height:22px;border-radius:11px;background:var(--line);overflow:hidden}
+.meter b{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--ink)}
+.meter i{display:block;height:100%;width:0;background:var(--good)}
 .calrow{display:flex;gap:6px;flex-wrap:wrap}
 .calrow .chip{opacity:.3}.calrow .chip.got{opacity:1}.calrow .chip.cur{opacity:1;box-shadow:0 0 0 3px var(--ink)}
 .party{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,10,12,.55);z-index:5;padding:20px}
@@ -215,7 +216,8 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
       <div class="panel">
         <p class="sub" id="mStatus" style="color:var(--ink);font-weight:700;font-size:19px">The mic lets the app hear the real drum, so games can check each note.</p>
         <button class="next" id="mOn">Turn on the mic</button>
-        <div class="meter" aria-hidden="true"><i id="mLevel"></i></div>
+        <div class="meter" aria-hidden="true"><i id="mLevel"></i><b id="mThr"></b></div>
+        <p class="sub" style="font-size:14px;margin-top:-6px">Each hit should jump the green bar past the dark line. If it doesn’t, pick High sensitivity or move the iPad closer.</p>
         <div class="now"><div class="big" id="mBig">–</div><div><p id="mHeard">Hit any tongue on the drum.</p><small id="mHz"></small></div></div>
         <div>
           <h2 style="font-size:22px">Tune the app to her drum</h2>
@@ -373,7 +375,7 @@ const setWant=k=>{wantKey=k;want(k)};
 // ---------- listening (mic + pitch detection) ----------
 let cal=ls.get(K('pandaCal'),{}),sens=ls.get('pandaSens',1);
 const freqOf=k=>cal[k]||NOTES[k].f;
-const mic={state:'off',an:null,buf:null,rate:48000,hist:[],floor:0.004,last:0,pending:null};
+const mic={state:'off',an:null,buf:null,rate:48000,hist:[],floor:0.002,last:0,pending:null,gain:null,boost:ls.get('pandaBoost',12),thr:0.003};
 function yin(b,sr){
   const W=1024,tMin=Math.floor(sr/800),tMax=Math.min(Math.floor(sr/140),b.length-W-1);
   const d=new Float32Array(tMax+2);
@@ -381,12 +383,30 @@ function yin(b,sr){
   const c=new Float32Array(tMax+2);c[0]=1;let run=0;
   for(let t=1;t<=tMax+1;t++){run+=d[t];c[t]=run?d[t]*t/run:1}
   let tau=-1;
-  for(let t=tMin;t<=tMax;t++){if(c[t]<0.15){while(t<tMax&&c[t+1]<c[t])t++;tau=t;break}}
+  for(let t=tMin;t<=tMax;t++){if(c[t]<0.1){while(t<tMax&&c[t+1]<c[t])t++;tau=t;break}}
   if(tau<0){let m=1;for(let t=tMin;t<=tMax;t++)if(c[t]<m){m=c[t];tau=t}if(m>0.35)return 0}
   const x0=c[tau-1],x1=c[tau],x2=c[tau+1],den=x0+x2-2*x1,sh=den?(x0-x2)/(2*den):0;
   return sr/(tau+sh);
 }
-function classify(f){let best=null,bd=1e9;for(const k of ORDER){const d=Math.abs(1200*Math.log2(f/freqOf(k)));if(d<bd){bd=d;best=k}}return bd<90?best:null}
+function nearest(f){let best=null,bd=1e9;for(const k of ORDER){const d=Math.abs(1200*Math.log2(f/freqOf(k)));if(d<bd){bd=d;best=k}}return[best,bd]}
+function classify(f){
+  const [k,d]=nearest(f);if(d<90)return k;
+  // an octave slip that doesn't land on any note: try half / double
+  for(const g of [f/2,f*2]){const [k2,d2]=nearest(g);if(d2<60)return k2}
+  return null;
+}
+// strength of one frequency in a buffer (Hann-windowed Goertzel)
+function tone_amp(b,f,sr){const N=b.length,w=2*Math.PI*f/sr,co=2*Math.cos(w);let s1=0,s2=0;
+  for(let i=0;i<N;i++){const x=b[i]*(0.5-0.5*Math.cos(2*Math.PI*i/(N-1)));const s0=x+co*s1-s2;s2=s1;s1=s0}
+  return Math.sqrt(Math.max(0,s1*s1+s2*s2-co*s1*s2))/N}
+// Low tongues ring loudly an octave up, so a low 6 can look like a 6.
+// If the hit added real energy one octave below what we found, it was the low note.
+function octaveFix(f,buf,pre,sr){
+  const h=f/2;if(h<175)return f;
+  const top=tone_amp(buf,f,sr);if(!top)return f;
+  const added=tone_amp(buf,h,sr)-1.2*tone_amp(pre,h,sr);
+  return added/top>0.12?h:f;
+}
 function setMic(state){
   mic.state=state;
   const c=$('micChip');c.classList.toggle('on',state==='on');c.classList.toggle('blocked',state==='blocked');
@@ -403,31 +423,45 @@ async function startMic(){
     const a=actx();
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no mic');
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-    const src=a.createMediaStreamSource(st);mic.an=a.createAnalyser();mic.an.fftSize=2048;src.connect(mic.an);
-    mic.buf=new Float32Array(2048);mic.rate=a.sampleRate;setMic('on');listenLoop();return true;
+    if(a.state!=='running')await a.resume();
+    const src=a.createMediaStreamSource(st);mic.gain=a.createGain();mic.gain.gain.value=mic.boost;
+    mic.an=a.createAnalyser();mic.an.fftSize=2048;src.connect(mic.gain).connect(mic.an);
+    mic.buf=new Float32Array(2048);mic.ring=[0,1,2,3].map(()=>new Float32Array(2048));mic.ri=0;mic.rate=a.sampleRate;mic.warm=performance.now()+800;mic.floor=1;mic.hist=[];setMic('on');listenLoop();return true;
   }catch(e){setMic('blocked');return false}
 }
 function listenLoop(){
   if(mic.state!=='on')return;
   mic.an.getFloatTimeDomainData(mic.buf);
-  let s=0;for(let i=0;i<mic.buf.length;i++)s+=mic.buf[i]*mic.buf[i];
+  let s=0,pk=0;for(let i=0;i<mic.buf.length;i++){const v=mic.buf[i];s+=v*v;if(v>pk)pk=v;else if(-v>pk)pk=-v}
   const r=Math.sqrt(s/mic.buf.length),now=performance.now();
-  if(view==='mic')$('mLevel').style.width=Math.min(100,r*600)+'%';
+  // too loud (clipping): turn the boost down right away
+  if(pk>0.97&&mic.boost>1){mic.boost=Math.max(1,mic.boost*0.8);mic.gain.gain.value=mic.boost;mic.floor*=0.8;mic.hist=mic.hist.map(v=>v*0.8)}
+  if(view==='mic'){$('mLevel').style.width=dbPct(r)+'%';$('mThr').style.left=dbPct(mic.thr)+'%'}
   if(mic.pending){
-    if(now-mic.pending.t>35){const f=yin(mic.buf,mic.rate);if(f)mic.pending.fs.push(f)}
-    if(mic.pending.fs.length>=4||now-mic.pending.t>200){
-      const fs=mic.pending.fs.sort((a,b)=>a-b);mic.pending=null;
+    mic.pending.pk=Math.max(mic.pending.pk,pk);
+    if(now-mic.pending.t>35){const f=yin(mic.buf,mic.rate);if(f)mic.pending.fs.push(octaveFix(f,mic.buf,mic.pending.pre,mic.rate))}
+    if(mic.pending.fs.length>=4||now-mic.pending.t>220){
+      const p=mic.pending,fs=p.fs.sort((a,b)=>a-b);mic.pending=null;
+      // auto-level: aim for hits peaking around half scale
+      const adj=Math.min(1.6,Math.max(0.7,0.5/Math.max(p.pk,1e-4)));
+      const nb=Math.min(60,Math.max(1,mic.boost*adj)),ratio=nb/mic.boost;
+      mic.boost=nb;mic.gain.gain.value=nb;ls.set('pandaBoost',nb);
+      mic.floor*=ratio;mic.hist=mic.hist.map(v=>v*ratio);mic.last=now;
       if(fs.length)gotPitch(fs[Math.floor(fs.length/2)]);
+      else if(view==='mic'&&calIdx<0)$('mHeard').textContent='I heard a tap but couldn\u2019t tell the note. Try a firmer hit in the middle of the tongue.';
     }
   }else{
     const base=mic.hist.length?Math.min(...mic.hist):r;
-    const thr=Math.max(0.01/sens,mic.floor*4);
-    if(now>quietUntil&&now-mic.last>180&&r>thr&&r>base*2){mic.pending={t:now,fs:[]};mic.last=now}
-    if(r<thr)mic.floor=mic.floor*0.97+r*0.03;
+    mic.thr=Math.max(0.0025/sens,mic.floor*(sens>=2?2:sens<=0.5?4:2.8));
+    if(now>mic.warm&&now>quietUntil&&now-mic.last>200&&r>mic.thr&&r>base*1.6){mic.pending={t:now,fs:[],pk:pk,pre:mic.ring[(mic.ri+1)%4]};mic.last=now}
+    // background level: drops quickly to quiet moments, rises only very slowly (so a ringing drum isn't mistaken for noise)
+    if(r<mic.floor)mic.floor=mic.floor*0.8+r*0.2;else if(r<mic.thr)mic.floor=mic.floor*0.999+r*0.001;
   }
+  if(!mic.pending){mic.ri=(mic.ri+1)%4;mic.ring[mic.ri].set(mic.buf)}
   mic.hist.push(r);if(mic.hist.length>6)mic.hist.shift();
   requestAnimationFrame(listenLoop);
 }
+const dbPct=v=>Math.max(0,Math.min(100,(20*Math.log10(Math.max(v,1e-6))+70)/65*100));
 function gotPitch(f){
   if(view==='mic')$('mHz').textContent=`${Math.round(f)} Hz`;
   if(calIdx>=0){calStep(f);return}
@@ -452,6 +486,8 @@ function nextCal(){
 }
 function calStep(f){
   const k=ORDER[calIdx],prev=calIdx?calTmp[ORDER[calIdx-1]]:0;
+  // heard the octave overtone instead of the note itself? use the note
+  if(prev&&f>NOTES[k].f*1.6&&f/2>prev*1.03)f=f/2;
   if(prev&&f<prev*1.03){$('mHeard').textContent=`That sounded lower than the last one. Hit ${NOTES[k].say} again.`;return}
   calTmp[k]=f;calIdx++;
   if(calIdx<ORDER.length){nextCal();return}
@@ -666,7 +702,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){e.preventDefault();if(!playing)step(1)}
   if(e.key==='ArrowLeft'){e.preventDefault();if(!playing)step(-1)}
 });
-window.__panda={yin,classify,E,H};
+window.__panda={yin,classify,E,H,mic};
 }
 </script>
 </body>
