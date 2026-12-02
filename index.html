@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panda Drum">
+<title>Panda Drum Songs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, big and simple — made for a 6-year-old and a grown-up beside them
+   IDEA: her own pink Panda drum and its songbook — petal tongues marked 5̣ 6̣ 1 2 3 5 6 1̇
+   PICTURE: the pink drum, petal tongues in the same spots as hers, tappable and lighting up
+   COLOUR and TYPE: soft blush ground, drum pink, one bright colour per note; Baloo 2
+   LAYOUT: menu (drum + games + songs) → lesson / Copy me / Find the number / mic setup */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbeef0,#1d1417);--card:light-dark(#ffffff,#2a1d21);--ink:light-dark(#241a1c,#f6ecee);
+  --soft:light-dark(#6e5a5f,#c2abb1);--line:light-dark(#f1d3da,#3d2a30);--accent:light-dark(#c8385a,#f07a96);
+  --good:light-dark(#2e9e44,#5fd17a);--bad:light-dark(#d62839,#ff6b78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;border-radius:18px;min-height:48px;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px) 48px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ttl{flex:1}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
+.sub{color:var(--soft);margin:0}
+.home{background:var(--card);border:2px solid var(--line);padding:0 18px;font-weight:700}
+.micchip{display:flex;align-items:center;gap:8px;background:var(--card);border:2px solid var(--line);padding:0 14px;font-size:15px;font-weight:700}
+.led{width:12px;height:12px;border-radius:50%;background:var(--soft)}
+.micchip.on .led{background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 25%,transparent)}
+.micchip.blocked .led{background:var(--bad)}
+.banner{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 16px;margin-bottom:14px;font-size:15px;color:var(--soft)}
+.homegrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,3vw,36px);align-items:center}
+.games{display:grid;gap:12px}
+.game{background:var(--c);color:#fff;text-align:left;padding:16px 20px;display:grid;gap:2px;border-radius:22px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18);transition:transform .15s}
+.game:hover{transform:translateY(-3px)}
+.game b{font-size:26px;line-height:1.1}.game span{opacity:.92;font-size:16px}.game em{font-style:normal;font-size:14px;opacity:.85}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:14px}
+.song{background:var(--card);border:2px solid var(--line);text-align:left;padding:16px 18px;display:grid;gap:8px;transition:transform .15s}
+.song:hover{transform:translateY(-3px)}
+.song b{font-size:22px;line-height:1.1}
+.dots{display:flex;gap:5px;flex-wrap:wrap}
+.meta{display:flex;justify-content:space-between;color:var(--soft);font-size:15px}
+.stars{color:#e9a400;letter-spacing:2px}
+.num{position:relative;display:inline-block;line-height:1}
+.num i{position:absolute;left:50%;width:.2em;height:.2em;margin-left:-.1em;border-radius:50%;background:currentColor}
+.num i.lo{bottom:-.28em}.num i.hi{top:-.22em}
+.chip{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.drumcol{display:grid;gap:8px;justify-items:center}
+.slot{width:100%;display:grid;justify-items:center}
+#drum{aspect-ratio:1;max-width:440px;width:100%}
+#drum svg{width:100%;height:100%;display:block;touch-action:manipulation}
+.tg{cursor:pointer}
+.tg .face{transition:fill .12s}
+.tg.hit .face{fill:#fff6c9}
+.tg.want .face{animation:glow 1s ease-in-out infinite}
+.tg.oops{animation:wig .3s}
+@keyframes glow{0%,100%{fill:#ffe27a}50%{fill:#fff6c9}}
+@keyframes wig{25%{opacity:.5}}
+.turn{background:var(--card);border:2px solid var(--line);padding:0 14px;font-size:15px;font-weight:700}
+.key{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;color:var(--soft);font-size:15px}
+.now{display:flex;align-items:center;gap:18px;background:var(--card);border:2px solid var(--line);border-radius:24px;padding:14px 18px;min-height:120px}
+.big{flex:none;width:clamp(96px,22vw,132px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(56px,13vw,80px);font-weight:800;color:#fff;background:var(--line);box-shadow:inset 0 -8px 0 rgba(0,0,0,.18)}
+.now p{margin:0;font-size:21px;line-height:1.25;font-weight:700}
+.now small{display:block;color:var(--soft);font-size:15px;margin-top:4px;font-weight:500}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:10px;font-size:18px;color:var(--soft)}
+.stats b{color:var(--ink);font-size:24px}
+.hearts{color:var(--bad);font-size:26px;letter-spacing:3px;line-height:1.2}
+.sheet{margin-top:16px;display:grid;gap:12px}
+.phrase,.seq{display:flex;flex-wrap:wrap;gap:7px}
+.seq{margin-top:14px;min-height:52px}
+.n{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;opacity:.4;transition:transform .15s,opacity .15s}
+.n.long{border-radius:20px;width:58px}
+.n.done{opacity:.9}.n.cur{opacity:1;transform:scale(1.25);box-shadow:0 0 0 4px var(--card),0 0 0 7px var(--ink)}
+.seq .n{width:48px;height:48px;font-size:23px;opacity:1}
+.seq .n.mystery{background:var(--line)!important;color:var(--soft)}
+.seq .n.ok{box-shadow:0 0 0 4px var(--good)}
+.seq .n.lit{transform:scale(1.2)}
+.ctrl{display:grid;grid-template-columns:1fr 2fr;gap:10px;margin-top:16px}
+.next{background:var(--ink);color:var(--bg);font-size:26px;font-weight:800;min-height:72px;width:100%}
+.back{background:var(--card);border:2px solid var(--line);font-weight:700;font-size:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pill{background:var(--card);border:2px solid var(--line);padding:0 16px;font-weight:700}
+.pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.tip{color:var(--soft);font-size:15px;margin-top:14px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:12px}
+.meter{height:18px;border-radius:9px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--good);transition:width .05s}
+.calrow{display:flex;gap:6px;flex-wrap:wrap}
+.calrow .chip{opacity:.3}.calrow .chip.got{opacity:1}.calrow .chip.cur{opacity:1;box-shadow:0 0 0 3px var(--ink)}
+.party{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,10,12,.55);z-index:5;padding:20px}
+.party.on{display:grid}
+.party>div{background:var(--card);border-radius:28px;padding:28px;text-align:center;max-width:420px;animation:pop .4s}
+.party .stars{font-size:48px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.pop{animation:pop .3s}
+.hide{display:none!important}
+@media(max-width:760px){.lesson,.homegrid{grid-template-columns:minmax(0,1fr)}#drum{max-width:360px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="home hide" id="homeBtn" aria-label="Back to menu">◀ Menu</button>
+    <div class="ttl">
+      <h1 id="title">Panda Drum</h1>
+      <p class="sub" id="subtitle">Songs and games for your drum</p>
+    </div>
+    <button class="micchip" id="micChip"><span class="led"></span><span id="micTxt">Mic off</span></button>
+  </header>
+  <div class="banner hide" id="banner"></div>
+
+  <div id="drumHome" class="hide"><div id="drum"></div></div>
+
+  <!-- MENU -->
+  <section id="v-home">
+    <div class="homegrid">
+      <div class="drumcol"><div class="slot"></div>
+        <button class="turn" data-turn>Turn the drum ↻</button>
+        <div class="key"><span><b class="num">5<i class="lo"></i></b> dot under = low</span><span><b class="num">1<i class="hi"></i></b> dot on top = high</span></div>
+      </div>
+      <div>
+        <h2>Games</h2>
+        <div class="games">
+          <button class="game" data-go="echo" style="--c:#1e63d6"><b>Copy me</b><span>Listen, then play it back. It gets one note longer every round!</span><em id="bestEcho"></em></button>
+          <button class="game" data-go="hunt" style="--c:#2e9e44"><b>Find the number</b><span>A number pops up. Hit it fast for extra points!</span><em id="bestHunt"></em></button>
+          <button class="game" data-go="mic" style="--c:#c8385a"><b>Mic setup</b><span>Let the app hear the real drum.</span><em id="calTxt"></em></button>
+        </div>
+      </div>
+    </div>
+    <h2 style="margin-top:30px">Songs</h2>
+    <div class="shelf" id="shelf"></div>
+    <p class="tip">These songs only use the notes on this drum (low 5, low 6, 1, 2, 3, 5, 6, high 1).</p>
+  </section>
+
+  <!-- SONG LESSON -->
+  <section id="v-lesson" class="hide">
+    <div class="lesson">
+      <div class="drumcol"><div class="slot"></div><button class="turn" data-turn>Turn the drum ↻</button></div>
+      <div>
+        <div class="now"><div class="big" id="big"></div><div><p id="say"></p><small id="count"></small></div></div>
+        <div class="ctrl">
+          <button class="back" id="prevBtn" aria-label="Previous note">◀ Back</button>
+          <button class="next" id="nextBtn">Next ▶</button>
+        </div>
+        <div class="row">
+          <button class="pill" id="listenBtn">Listen to the song</button>
+          <button class="pill" id="slowBtn" aria-pressed="true">Slow</button>
+          <button class="pill" id="restartBtn">Start over</button>
+        </div>
+        <div class="sheet" id="sheet"></div>
+        <p class="tip" id="lessonTip"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COPY ME -->
+  <section id="v-echo" class="hide">
+    <div class="lesson">
+      <div class="drumcol"><div class="slot"></div></div>
+      <div>
+        <div class="stats"><span>Round <b id="eRound">0</b></span><span>Score <b id="eScore">0</b></span><span>Best <b id="eBest">0</b></span><span class="hearts" id="eHearts" aria-label="Lives">♥♥♥</span></div>
+        <div class="now"><div><p id="eStatus">Press Start. Watch and listen, then copy!</p><small id="eSmall">Each note you get right is 10 points.</small></div></div>
+        <div class="seq" id="eSeq"></div>
+        <div class="ctrl" style="grid-template-columns:1fr">
+          <button class="next" id="eGo">Start</button>
+        </div>
+        <div class="row">
+          <button class="pill" id="eAgain" disabled>Hear it again</button>
+          <button class="pill" id="eEasy" aria-pressed="false">Keep numbers showing</button>
+        </div>
+        <p class="tip">The app plays some notes and lights them up. Then it's your turn: play them back on your drum in the same order. Every round adds one more note. Three hearts — a mistake costs one.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FIND THE NUMBER -->
+  <section id="v-hunt" class="hide">
+    <div class="lesson">
+      <div class="drumcol"><div class="slot"></div></div>
+      <div>
+        <div class="stats"><span>Round <b id="hRound">0</b> of 10</span><span>Score <b id="hScore">0</b></span><span>Best <b id="hBest">0</b></span></div>
+        <div class="now"><div class="big" id="hBig">?</div><div><p id="hStatus">Press Start!</p><small id="hSmall">Hit the number on your drum. Quick hits get bonus points.</small></div></div>
+        <div class="ctrl" style="grid-template-columns:1fr">
+          <button class="next" id="hGo">Start</button>
+        </div>
+        <div class="row">
+          <button class="pill" id="hHear" disabled>Hear it</button>
+          <button class="pill" id="hSkip" disabled>Skip</button>
+          <button class="pill" id="hEars" aria-pressed="false">Ears only (hard)</button>
+        </div>
+        <p class="tip">Right on the first try: 10 points, plus 5 if it took under 3 seconds. Right after a miss: 5 points. In "Ears only" the number stays hidden — listen and find it by sound.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MIC SETUP -->
+  <section id="v-mic" class="hide">
+    <div class="lesson">
+      <div class="drumcol"><div class="slot"></div></div>
+      <div class="panel">
+        <p class="sub" id="mStatus" style="color:var(--ink);font-weight:700;font-size:19px">The mic lets the app hear the real drum, so games can check each note.</p>
+        <button class="next" id="mOn">Turn on the mic</button>
+        <div class="meter" aria-hidden="true"><i id="mLevel"></i></div>
+        <div class="now"><div class="big" id="mBig">–</div><div><p id="mHeard">Hit any tongue on the drum.</p><small id="mHz"></small></div></div>
+        <div>
+          <h2 style="font-size:22px">Tune the app to her drum</h2>
+          <p class="sub">Hit each note when it lights up, once each. Takes 30 seconds and makes listening much more reliable.</p>
+          <div class="calrow" id="calRow"></div>
+          <div class="row"><button class="pill" id="calGo">Start tuning</button><button class="pill" id="calReset">Reset tuning</button></div>
+        </div>
+        <div>
+          <h2 style="font-size:22px">Mic sensitivity</h2>
+          <div class="row" id="sensRow" style="margin-top:0">
+            <button class="pill" data-sens="0.5">Low (noisy room)</button><button class="pill" data-sens="1">Medium</button><button class="pill" data-sens="2">High (quiet room)</button>
+          </div>
+        </div>
+        <p class="tip" style="margin:0">Best results: iPad close to the drum, quiet room, one note at a time.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="party" id="party" role="dialog" aria-modal="true" aria-labelledby="partyT">
+  <div>
+    <div class="stars" id="partyStars">★★★</div>
+    <h2 id="partyT">You did it!</h2>
+    <p class="sub" id="partyS"></p>
+    <div class="row" style="justify-content:center">
+      <button class="pill" id="againBtn">Play again</button>
+      <button class="pill" id="moreBtn" aria-pressed="true">Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+// ---------- drum + notes ----------
+const NOTES={
+ 'L5':{d:'5',m:'lo',f:196.00,c:'#d62839',say:'low 5',pos:0,  sz:3},
+ 'L6':{d:'6',m:'lo',f:220.00,c:'#f77f00',say:'low 6',pos:135,sz:2},
+ '1': {d:'1',m:'',  f:261.63,c:'#e0a800',say:'1',    pos:180,sz:3},
+ '2': {d:'2',m:'',  f:293.66,c:'#2e9e44',say:'2',    pos:225,sz:2},
+ '3': {d:'3',m:'',  f:329.63,c:'#0096a8',say:'3',    pos:90, sz:1},
+ '5': {d:'5',m:'',  f:392.00,c:'#1e63d6',say:'5',    pos:270,sz:1},
+ '6': {d:'6',m:'',  f:440.00,c:'#7b3fe4',say:'6',    pos:45, sz:0},
+ 'H1':{d:'1',m:'hi',f:523.25,c:'#c2187a',say:'high 1',pos:315,sz:0}
+};
+const ORDER=['L5','L6','1','2','3','5','6','H1'];
+const SONGS=[
+ {id:'hcb',t:'Hot Cross Buns',lvl:1,s:"3 2 1- | 3 2 1- | 1_ 1_ 1_ 1_ 2_ 2_ 2_ 2_ | 3 2 1-"},
+ {id:'mary',t:'Mary Had a Little Lamb',lvl:1,s:"3. 2_ 1 2 | 3 3 3- | 2 2 2- | 3 5 5- | 3. 2_ 1 2 | 3 3 3 3 | 2 2 3 2 | 1="},
+ {id:'rain',t:'Rain, Rain, Go Away',lvl:1,s:"5- 3- | 5 5 3- | 5 5 3 3 | 6 6 5- | 5- 3- | 5 5 3- | 5 5 3 3 | 6 6 5-"},
+ {id:'mac',t:'Old MacDonald',lvl:2,s:"1 1 1 5, | 6, 6, 5,- | 3 3 2 2 | 1= 5, | 1 1 1 5, | 6, 6, 5,- | 3 3 2 2 | 1="},
+ {id:'camp',t:'Camptown Races',lvl:2,s:"5_ 5_ 3_ 5_ 6_ 5_ 3 | 3_ 2. 3_ 2. | 5_ 5_ 3_ 5_ 6_ 5_ 3 | 2 3_ 2_ 1-"},
+ {id:'grace',t:'Amazing Grace',lvl:3,s:"5, 1- 3_ 1_ | 3- 2 1- 6, | 5,- 5, 1- 3_ 1_ | 3- 2 5= | 3. 5_ 3_ 1_ | 3- 2 1- 6, | 5,- 5, 1- 3_ 1_ | 3- 2 1="},
+ {id:'auld',t:'Auld Lang Syne',lvl:3,s:"5, 1. 1_ 1 3 | 2. 1_ 2 3_ 2_ | 1. 1_ 3 5 | 6= 6 | 5. 3_ 3 1 | 2. 1_ 2 3_ 2_ | 1. 6,_ 6, 5, | 1="}
+];
+const parse=s=>s.split('|').map(p=>p.trim().split(/\s+/).map(t=>{
+  const m=t.match(/^(\d)([,']?)([-=._]?)$/);const k=m[2]===','?'L'+m[1]:m[2]==="'"?'H'+m[1]:m[1];
+  return{k,b:{'-':2,'=':3,'.':1.5,'_':.5}[m[3]]||1}}));
+SONGS.forEach(x=>{x.lines=parse(x.s);x.notes=x.lines.flat()});
+const numHTML=k=>{const n=NOTES[k];return`<span class="num">${n.d}${n.m?`<i class="${n.m}"></i>`:''}</span>`};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const $=id=>document.getElementById(id);
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const pick=(arr,not)=>{let k;do{k=arr[Math.floor(Math.random()*arr.length)]}while(arr.length>1&&k===not);return k};
+
+// ---------- sound ----------
+let ac=null,quietUntil=0;
+function actx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume();return ac}
+function tone(k,dur=1.6){
+  quietUntil=Math.max(quietUntil,performance.now()+550);
+  try{
+    const a=actx(),t=a.currentTime,f=NOTES[k].f,g=a.createGain();
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.5,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    g.connect(a.destination);
+    [[1,1],[2.76,.18],[5.4,.06]].forEach(([h,amp])=>{const o=a.createOscillator(),og=a.createGain();o.type='sine';o.frequency.value=f*h;og.gain.value=amp;o.connect(og).connect(g);o.start(t);o.stop(t+dur)});
+  }catch(e){}
+}
+const fanfare=()=>['1','3','5','H1'].forEach((k,i)=>setTimeout(()=>tone(k,2),i*140));
+
+// ---------- drum picture (one drum, moved into whichever view is open) ----------
+let rot=ls.get('pandaRot',0);
+const SZ=[[96,30],[108,33],[118,36],[128,39]];
+function petal(L,w){const y0=6,y1=y0+L;
+  return`M${200-w} ${y0} L${200-w} ${y0+L*.45} C${200-w} ${y1-22} ${200-9} ${y1-14} 200 ${y1} C${200+9} ${y1-14} ${200+w} ${y1-22} ${200+w} ${y0+L*.45} L${200+w} ${y0}`}
+function drumSVG(){
+  let tg='';
+  for(const k of ORDER){
+    const n=NOTES[k],a=n.pos+rot,[L,w]=SZ[n.sz],ly=6+L*.48;
+    tg+=`<g class="tg" data-k="${k}" role="button" tabindex="0" aria-label="${n.say}"><g transform="rotate(${a} 200 200)">
+      <path class="face" d="${petal(L,w)}Z" fill="url(#pk)"/>
+      <path d="${petal(L,w)}" fill="none" stroke="#1a1012" stroke-width="5" stroke-linecap="round"/>
+      <g transform="rotate(${-a} 200 ${ly})"><circle cx="200" cy="${ly}" r="20" fill="${n.c}"/>
+      <text x="200" y="${ly+9}" text-anchor="middle" font-size="27" font-weight="800" fill="#fff" font-family="Baloo 2, sans-serif">${n.d}</text>
+      ${n.m==='lo'?`<circle cx="200" cy="${ly+15}" r="3" fill="#fff"/>`:n.m==='hi'?`<circle cx="200" cy="${ly-14}" r="3" fill="#fff"/>`:''}</g></g></g>`;
+  }
+  return`<svg viewBox="0 0 400 400" aria-label="Pink Panda drum with 8 petal tongues">
+    <defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#f08aa0"/><stop offset=".65" stop-color="#d9577a"/><stop offset="1" stop-color="#a83456"/></radialGradient>
+    <radialGradient id="pk" cx=".4" cy=".3" r="1"><stop offset="0" stop-color="#f2a0b2"/><stop offset="1" stop-color="#dd6385"/></radialGradient>
+    <clipPath id="cp"><circle cx="200" cy="200" r="186"/></clipPath></defs>
+    <ellipse cx="200" cy="388" rx="160" ry="10" fill="rgba(0,0,0,.16)"/>
+    <circle cx="200" cy="200" r="194" fill="url(#dg)"/>
+    <g clip-path="url(#cp)">${tg}</g>
+    <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+    <g transform="translate(200 200)"><circle r="30" fill="#f7f4f2"/><circle cx="-21" cy="-22" r="11" fill="#1a1012"/><circle cx="21" cy="-22" r="11" fill="#1a1012"/>
+    <ellipse cx="-10" cy="-3" rx="7" ry="9" fill="#1a1012"/><ellipse cx="10" cy="-3" rx="7" ry="9" fill="#1a1012"/><circle cx="-8" cy="-5" r="2.3" fill="#fff"/><circle cx="12" cy="-5" r="2.3" fill="#fff"/>
+    <ellipse cx="0" cy="9" rx="5" ry="3.5" fill="#1a1012"/><path d="M-5 15 Q0 19 5 15" stroke="#1a1012" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>
+  </svg>`;
+}
+const D=$('drum');
+const tgOf=k=>D.querySelector(`.tg[data-k="${k}"]`);
+function flash(k){const g=tgOf(k);if(!g)return;g.classList.add('hit');setTimeout(()=>g.classList.remove('hit'),240)}
+function want(k){D.querySelectorAll('.tg').forEach(g=>g.classList.toggle('want',g.dataset.k===k))}
+function oops(k){const g=tgOf(k);if(!g)return;g.classList.remove('oops');void g.getBBox();g.classList.add('oops')}
+let wantKey=null;
+function mountDrum(){
+  D.innerHTML=drumSVG();
+  D.querySelectorAll('.tg').forEach(g=>{
+    const go=()=>{const k=g.dataset.k;tone(k);flash(k);heard(k,'tap')};
+    g.addEventListener('pointerdown',e=>{e.preventDefault();go()});
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+  });
+  want(wantKey);
+}
+const setWant=k=>{wantKey=k;want(k)};
+
+// ---------- listening (mic + pitch detection) ----------
+let cal=ls.get('pandaCal',{}),sens=ls.get('pandaSens',1);
+const freqOf=k=>cal[k]||NOTES[k].f;
+const mic={state:'off',an:null,buf:null,rate:48000,hist:[],floor:0.004,last:0,pending:null};
+function yin(b,sr){
+  const W=1024,tMin=Math.floor(sr/800),tMax=Math.min(Math.floor(sr/140),b.length-W-1);
+  const d=new Float32Array(tMax+2);
+  for(let t=1;t<=tMax+1;t++){let s=0;for(let i=0;i<W;i++){const x=b[i]-b[i+t];s+=x*x}d[t]=s}
+  const c=new Float32Array(tMax+2);c[0]=1;let run=0;
+  for(let t=1;t<=tMax+1;t++){run+=d[t];c[t]=run?d[t]*t/run:1}
+  let tau=-1;
+  for(let t=tMin;t<=tMax;t++){if(c[t]<0.15){while(t<tMax&&c[t+1]<c[t])t++;tau=t;break}}
+  if(tau<0){let m=1;for(let t=tMin;t<=tMax;t++)if(c[t]<m){m=c[t];tau=t}if(m>0.35)return 0}
+  const x0=c[tau-1],x1=c[tau],x2=c[tau+1],den=x0+x2-2*x1,sh=den?(x0-x2)/(2*den):0;
+  return sr/(tau+sh);
+}
+function classify(f){let best=null,bd=1e9;for(const k of ORDER){const d=Math.abs(1200*Math.log2(f/freqOf(k)));if(d<bd){bd=d;best=k}}return bd<90?best:null}
+function setMic(state){
+  mic.state=state;
+  const c=$('micChip');c.classList.toggle('on',state==='on');c.classList.toggle('blocked',state==='blocked');
+  $('micTxt').textContent={off:'Mic off',on:'Listening',blocked:'Mic blocked'}[state];
+  $('mOn').textContent=state==='on'?'Mic is on':'Turn on the mic';$('mOn').disabled=state==='on';
+  $('mStatus').textContent=state==='on'?'Listening! Hit a tongue on the drum.':state==='blocked'?'The mic isn’t available here. Tap the drum picture instead.':'The mic lets the app hear the real drum, so games can check each note.';
+  const b=$('banner');
+  if(state==='blocked'){b.textContent='The app can’t use the microphone in this window, so tap the drum picture to answer. The mic works when the app is opened from its own web address in Safari.';b.classList.remove('hide')}else b.classList.add('hide');
+  updateLessonTip();
+}
+async function startMic(){
+  if(mic.state==='on')return true;
+  try{
+    const a=actx();
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('no mic');
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const src=a.createMediaStreamSource(st);mic.an=a.createAnalyser();mic.an.fftSize=2048;src.connect(mic.an);
+    mic.buf=new Float32Array(2048);mic.rate=a.sampleRate;setMic('on');listenLoop();return true;
+  }catch(e){setMic('blocked');return false}
+}
+function listenLoop(){
+  if(mic.state!=='on')return;
+  mic.an.getFloatTimeDomainData(mic.buf);
+  let s=0;for(let i=0;i<mic.buf.length;i++)s+=mic.buf[i]*mic.buf[i];
+  const r=Math.sqrt(s/mic.buf.length),now=performance.now();
+  if(view==='mic')$('mLevel').style.width=Math.min(100,r*600)+'%';
+  if(mic.pending){
+    if(now-mic.pending.t>35){const f=yin(mic.buf,mic.rate);if(f)mic.pending.fs.push(f)}
+    if(mic.pending.fs.length>=4||now-mic.pending.t>200){
+      const fs=mic.pending.fs.sort((a,b)=>a-b);mic.pending=null;
+      if(fs.length)gotPitch(fs[Math.floor(fs.length/2)]);
+    }
+  }else{
+    const base=mic.hist.length?Math.min(...mic.hist):r;
+    const thr=Math.max(0.01/sens,mic.floor*4);
+    if(now>quietUntil&&now-mic.last>180&&r>thr&&r>base*2){mic.pending={t:now,fs:[]};mic.last=now}
+    if(r<thr)mic.floor=mic.floor*0.97+r*0.03;
+  }
+  mic.hist.push(r);if(mic.hist.length>6)mic.hist.shift();
+  requestAnimationFrame(listenLoop);
+}
+function gotPitch(f){
+  if(view==='mic')$('mHz').textContent=`${Math.round(f)} Hz`;
+  if(calIdx>=0){calStep(f);return}
+  const k=classify(f);
+  if(k){flash(k);heard(k,'mic')}
+  else if(view==='mic'){$('mBig').textContent='?';$('mBig').style.background='var(--line)';$('mHeard').textContent='Hmm, that didn’t sound like a drum note. Try again, or tune the app.'}
+}
+
+// ---------- tuning ----------
+let calIdx=-1,calTmp={};
+function renderCal(){
+  $('calRow').innerHTML=ORDER.map((k,i)=>`<span class="chip${(calIdx>=0?calTmp[k]:cal[k])?' got':''}${i===calIdx?' cur':''}" style="background:${NOTES[k].c}">${numHTML(k)}</span>`).join('');
+  const n=Object.keys(cal).length;$('calTxt').textContent=n===8?'Tuned to her drum':'Not tuned yet';
+}
+async function calStart(){
+  if(!(await startMic()))return;
+  calIdx=0;calTmp={};nextCal();
+}
+function nextCal(){
+  const k=ORDER[calIdx];setWant(k);renderCal();
+  $('mBig').innerHTML=numHTML(k);$('mBig').style.background=NOTES[k].c;$('mHeard').textContent=`Tuning: hit ${NOTES[k].say} once`;
+}
+function calStep(f){
+  const k=ORDER[calIdx],prev=calIdx?calTmp[ORDER[calIdx-1]]:0;
+  if(prev&&f<prev*1.03){$('mHeard').textContent=`That sounded lower than the last one. Hit ${NOTES[k].say} again.`;return}
+  calTmp[k]=f;calIdx++;
+  if(calIdx<ORDER.length){nextCal();return}
+  cal=calTmp;ls.set('pandaCal',cal);calIdx=-1;setWant(null);renderCal();
+  $('mBig').textContent='★';$('mBig').style.background='var(--good)';$('mHeard').textContent='All tuned! Now hit any note to test.';fanfare();
+}
+
+// ---------- views ----------
+let view='home';
+function show(v,title,sub){
+  stopAll();view=v;
+  for(const s of ['home','lesson','echo','hunt','mic'])$('v-'+s).classList.toggle('hide',s!==v);
+  $('v-'+v).querySelector('.slot').appendChild(D);
+  $('homeBtn').classList.toggle('hide',v==='home');
+  $('title').textContent=title||'Panda Drum';$('subtitle').textContent=sub||'Songs and games for your drum';
+  setWant(null);window.scrollTo({top:0});
+  if(v==='home')renderHome();
+}
+function heard(k,src){
+  if(view==='lesson')lessonHeard(k);
+  else if(view==='echo')echoHeard(k);
+  else if(view==='hunt')huntHeard(k);
+  else if(view==='mic'&&calIdx<0&&src==='mic'){$('mBig').innerHTML=numHTML(k);$('mBig').style.background=NOTES[k].c;$('mHeard').textContent=`I heard ${NOTES[k].say}!`}
+}
+let timers=[];const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+function stopAll(){timers.forEach(clearTimeout);timers=[];stopListen();calIdx=-1}
+function party(stars,title,sub,again){
+  $('partyStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);$('partyT').textContent=title;$('partyS').textContent=sub;
+  $('party').classList.add('on');$('againBtn').focus();partyAgain=again;fanfare();
+}
+let partyAgain=null;
+
+// ---------- menu ----------
+let best=ls.get('pandaStars2',{});
+function renderHome(){
+  $('shelf').innerHTML=SONGS.map(s=>`<button class="song" data-id="${s.id}">
+    <b>${s.t}</b>
+    <span class="dots">${s.notes.slice(0,8).map(x=>`<span class="chip" style="background:${NOTES[x.k].c}">${numHTML(x.k)}</span>`).join('')}</span>
+    <span class="meta"><span>${['','Easy','Medium','Harder'][s.lvl]} · ${s.notes.length} notes</span><span class="stars">${best[s.id]?'★★★':''}</span></span>
+  </button>`).join('');
+  $('shelf').querySelectorAll('.song').forEach(b=>b.onclick=()=>openSong(b.dataset.id));
+  const eb=ls.get('pandaEchoBest',0),hb=ls.get('pandaHuntBest',0);
+  $('bestEcho').textContent=eb?`Best score: ${eb}`:'';$('bestHunt').textContent=hb?`Best score: ${hb}`:'';
+  renderCal();
+}
+
+// ---------- songs ----------
+let song=null,idx=0,slow=true,playing=null;
+function openSong(id){
+  song=SONGS.find(s=>s.id===id);idx=0;show('lesson',song.t,'Hit the number that lights up!');
+  let i=0;
+  $('sheet').innerHTML=song.lines.map(line=>`<div class="phrase">${line.map(x=>`<span class="n${x.b>=2?' long':''}" data-i="${i++}" style="background:${NOTES[x.k].c}">${numHTML(x.k)}</span>`).join('')}</div>`).join('');
+  renderLesson();
+}
+function updateLessonTip(){$('lessonTip').innerHTML=mic.state==='on'?'The mic is listening — just play the glowing number and the song moves on by itself.':'Play the number on the real drum, then tap <b>Next</b> — or tap the glowing petal. Long bubbles mean let the note ring.'}
+function renderLesson(){
+  const x=song.notes[idx],n=NOTES[x.k];
+  $('big').innerHTML=numHTML(x.k);$('big').style.background=n.c;
+  $('say').textContent=x.b>=2?`Hit ${n.say} and let it ring!`:x.b<1?`Quick! ${cap(n.say)}`:`Hit ${n.say}!`;
+  $('count').textContent=`Note ${idx+1} of ${song.notes.length}`;
+  $('sheet').querySelectorAll('.n').forEach(el=>{const i=+el.dataset.i;el.className='n'+(song.notes[i].b>=2?' long':'')+(i<idx?' done':i===idx?' cur':'')});
+  setWant(x.k);$('prevBtn').disabled=idx===0;
+}
+function lessonHeard(k){
+  if(playing)return;
+  if(k===song.notes[idx].k)setTimeout(()=>step(1,false),150);else oops(k);
+}
+function step(d,sound=true){
+  if(!song||view!=='lesson')return;
+  if(d>0&&idx===song.notes.length-1){best[song.id]=1;ls.set('pandaStars2',best);party(3,'You did it!',`You played all of ${song.t}!`,()=>{idx=0;renderLesson()});return}
+  idx=Math.max(0,Math.min(song.notes.length-1,idx+d));
+  if(sound&&d<0)tone(song.notes[idx].k);
+  renderLesson();
+}
+function stopListen(){if(playing){clearTimeout(playing);playing=null}$('listenBtn').textContent='Listen to the song'}
+function listenSong(){
+  if(playing){stopListen();return}
+  idx=0;renderLesson();$('listenBtn').textContent='Stop';
+  const beat=slow?620:430;
+  const tick=()=>{
+    const x=song.notes[idx];tone(x.k,Math.max(1.2,x.b*beat/400));flash(x.k);renderLesson();
+    playing=setTimeout(()=>{if(idx<song.notes.length-1){idx++;tick()}else{stopListen();idx=0;renderLesson()}},x.b*beat);
+  };
+  tick();
+}
+
+// ---------- game: Copy me ----------
+const E={seq:[],pos:0,score:0,hearts:3,round:0,state:'idle',easy:false};
+function echoRender(){
+  $('eRound').textContent=E.round;$('eScore').textContent=E.score;$('eBest').textContent=ls.get('pandaEchoBest',0);
+  $('eHearts').textContent='♥'.repeat(E.hearts)+'♡'.repeat(3-E.hearts);
+  $('eSeq').innerHTML=E.seq.map((k,i)=>{
+    const hide=E.state==='turn'&&!E.easy&&i>=E.pos;
+    return`<span class="n${hide?' mystery':''}${E.state==='turn'&&i<E.pos?' ok':''}" data-i="${i}" style="background:${NOTES[k].c}">${hide?'?':numHTML(k)}</span>`}).join('');
+  $('eAgain').disabled=E.state!=='turn';
+  $('eGo').classList.toggle('hide',E.state!=='idle'&&E.state!=='over');
+}
+const echoPool=()=>E.round<=3?['1','2','3','5']:E.round<=6?['L6','1','2','3','5','6']:ORDER;
+function echoStart(){startMic();E.seq=[];E.score=0;E.hearts=3;E.round=0;echoNext()}
+function echoNext(){
+  E.round++;
+  if(!E.seq.length)E.seq.push(pick(echoPool()));
+  E.seq.push(pick(echoPool(),E.seq[E.seq.length-1]));
+  echoDemo();
+}
+function echoDemo(){
+  E.state='watch';E.pos=0;echoRender();
+  $('eStatus').textContent='Watch and listen…';$('eSmall').textContent=`${E.seq.length} notes this round`;
+  const gap=E.seq.length>6?560:700;
+  E.seq.forEach((k,i)=>later(()=>{
+    tone(k,1.2);flash(k);setWant(k);
+    $('eSeq').querySelectorAll('.n').forEach(el=>el.classList.toggle('lit',+el.dataset.i===i));
+  },400+i*gap));
+  later(()=>{setWant(null);E.state='turn';echoRender();$('eStatus').textContent='Your turn! Play it back.';$('eSmall').textContent=mic.state==='on'?'I’m listening…':'Tap the drum picture in the same order.'},400+E.seq.length*gap+150);
+}
+function echoHeard(k){
+  if(E.state!=='turn')return;
+  if(k===E.seq[E.pos]){
+    E.pos++;E.score+=10;echoRender();
+    if(E.pos===E.seq.length){
+      const bonus=E.seq.length*5;E.score+=bonus;E.state='win';echoRender();
+      $('eStatus').textContent=pick(['Amazing!','You got it!','Super ears!','Wow!'])+` +${bonus} bonus`;$('eSmall').textContent='Next round gets one note longer…';
+      later(echoNext,1900);
+    }else $('eSmall').textContent=`${E.pos} of ${E.seq.length} — keep going!`;
+  }else{
+    oops(k);E.hearts--;E.state='miss';echoRender();
+    if(E.hearts<=0){echoOver();return}
+    $('eStatus').textContent='Oops! Let’s hear it again.';$('eSmall').textContent=`That was ${NOTES[k].say}. It should be ${NOTES[E.seq[E.pos]].say}.`;
+    later(echoDemo,2200);
+  }
+}
+function echoOver(){
+  E.state='over';const longest=E.seq.length-1,b=ls.get('pandaEchoBest',0),rec=E.score>b;
+  if(rec)ls.set('pandaEchoBest',E.score);echoRender();$('eGo').textContent='Play again';
+  $('eStatus').textContent=`Game over — ${E.score} points`;$('eSmall').textContent=`Longest copy: ${longest} notes`;
+  party(longest>=6?3:longest>=4?2:1,rec?'New best score!':'Great playing!',`${E.score} points. You copied ${longest} notes in a row!`,echoStart);
+}
+
+// ---------- game: Find the number ----------
+const H={round:0,score:0,target:null,t0:0,missed:false,state:'idle',ears:false};
+function huntRender(){
+  $('hRound').textContent=H.round;$('hScore').textContent=H.score;$('hBest').textContent=ls.get('pandaHuntBest',0);
+  const show=H.target&&(!H.ears||H.state==='got');
+  $('hBig').innerHTML=show?numHTML(H.target):'?';$('hBig').style.background=show?NOTES[H.target].c:'var(--line)';
+  $('hHear').disabled=$('hSkip').disabled=H.state!=='go';
+  $('hGo').classList.toggle('hide',H.state==='go'||H.state==='got');
+}
+function huntStart(){startMic();H.round=0;H.score=0;H.target=null;huntNext()}
+function huntNext(){
+  if(H.round>=10){huntOver();return}
+  H.round++;H.target=pick(ORDER,H.target);H.missed=false;H.state='go';H.t0=performance.now();huntRender();
+  $('hBig').classList.remove('pop');void $('hBig').offsetWidth;$('hBig').classList.add('pop');
+  $('hStatus').textContent=H.ears?'Listen… which one is it?':`Find ${NOTES[H.target].say}!`;$('hSmall').textContent='Hit it on your drum.';
+  if(H.ears)later(()=>tone(H.target),300);
+}
+function huntHeard(k){
+  if(H.state!=='go')return;
+  if(k===H.target){
+    const fast=!H.missed&&performance.now()-H.t0<3000,pts=H.missed?5:10+(fast?5:0);
+    H.score+=pts;H.state='got';huntRender();
+    $('hStatus').textContent=(fast?'Super fast! ':'Yes! ')+`+${pts}`;$('hSmall').textContent=H.round<10?'Get ready for the next one…':'Last one!';
+    later(huntNext,1200);
+  }else{oops(k);H.missed=true;$('hStatus').textContent='Not that one — try again!';$('hSmall').textContent=`That was ${NOTES[k].say}.`}
+}
+function huntOver(){
+  H.state='idle';const b=ls.get('pandaHuntBest',0),rec=H.score>b;if(rec)ls.set('pandaHuntBest',H.score);
+  huntRender();$('hGo').textContent='Play again';$('hStatus').textContent=`Done! ${H.score} points`;$('hSmall').textContent='';
+  party(H.score>=130?3:H.score>=90?2:1,rec?'New best score!':'Great job!',`You scored ${H.score} out of 150.`,huntStart);
+}
+
+// ---------- wiring ----------
+mountDrum();show('home');setMic('off');
+document.querySelectorAll('[data-sens]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.sens===sens);b.onclick=()=>{sens=+b.dataset.sens;ls.set('pandaSens',sens);document.querySelectorAll('[data-sens]').forEach(x=>x.setAttribute('aria-pressed',x===b))}});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
+  const g=b.dataset.go;
+  if(g==='echo'){E.state='idle';E.seq=[];E.round=0;E.score=0;E.hearts=3;show('echo','Copy me','Listen, then play it back');echoRender();$('eGo').textContent='Start';$('eStatus').textContent='Press Start. Watch and listen, then copy!';$('eSmall').textContent='Each note you get right is 10 points.'}
+  if(g==='hunt'){H.state='idle';H.round=0;H.score=0;H.target=null;show('hunt','Find the number','Hit it fast for bonus points');huntRender();$('hGo').textContent='Start';$('hStatus').textContent='Press Start!'}
+  if(g==='mic'){show('mic','Mic setup','Let the app hear the drum');renderCal()}
+});
+$('micChip').onclick=()=>{show('mic','Mic setup','Let the app hear the drum');renderCal()};
+$('mOn').onclick=startMic;
+$('calGo').onclick=calStart;
+$('calReset').onclick=()=>{cal={};ls.set('pandaCal',cal);calIdx=-1;setWant(null);renderCal()};
+$('eGo').onclick=echoStart;
+$('eAgain').onclick=()=>{if(E.state==='turn')echoDemo()};
+$('eEasy').onclick=()=>{E.easy=!E.easy;$('eEasy').setAttribute('aria-pressed',E.easy);echoRender()};
+$('hGo').onclick=huntStart;
+$('hHear').onclick=()=>{if(H.target)tone(H.target)};
+$('hSkip').onclick=()=>{if(H.state==='go'){H.state='got';huntNext()}};
+$('hEars').onclick=()=>{H.ears=!H.ears;$('hEars').setAttribute('aria-pressed',H.ears);huntRender()};
+$('nextBtn').onclick=()=>{if(!playing)step(1)};
+$('prevBtn').onclick=()=>{if(!playing)step(-1)};
+$('restartBtn').onclick=()=>{stopListen();idx=0;renderLesson()};
+$('listenBtn').onclick=listenSong;
+$('slowBtn').onclick=()=>{slow=!slow;$('slowBtn').setAttribute('aria-pressed',slow);$('slowBtn').textContent=slow?'Slow':'Normal speed'};
+$('homeBtn').onclick=()=>show('home');
+$('againBtn').onclick=()=>{$('party').classList.remove('on');partyAgain&&partyAgain()};
+$('moreBtn').onclick=()=>{$('party').classList.remove('on');show('home')};
+document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{rot=(rot+45)%360;ls.set('pandaRot',rot);mountDrum()});
+document.addEventListener('keydown',e=>{
+  if(view!=='lesson'||$('party').classList.contains('on'))return;
+  if(e.key==='ArrowRight'){e.preventDefault();if(!playing)step(1)}
+  if(e.key==='ArrowLeft'){e.preventDefault();if(!playing)step(-1)}
+});
+window.__panda={yin,classify};
+}
+</script>
+</body>
+</html>
