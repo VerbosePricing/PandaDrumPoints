@@ -14,6 +14,7 @@ Each drum keeps its own tuning, best scores, song stars and picture rotation.
 - **Songs.** The app lights up each note, and "Listen" plays the whole song. With the mic on, each song moves to the next note by itself when the right note is played.
 - **Copy me.** The app plays a short tune and the player copies it back. Each round adds one note. You get 10 points per correct note plus a bonus for each finished round, and you have 3 hearts.
 - **Find the number.** A number appears and the player hits it on the drum. There are 10 rounds, with bonus points for quick hits. "Ears only" mode hides the number so the player has to find it by sound.
+- **Beat bubbles.** A rhythm game: bubbles slide toward a circle, and you hit the drum as each one arrives. Hits are rated Perfect (10 points) or Good (5), and every 8 in a row adds a +10 combo bonus. It starts with 4 rhythm levels (steady beat, long and short, rests, quick notes), then a level for each song's rhythm. In song levels, playing the right number adds +5. "Listen first" plays the rhythm before you try it.
 - **Mic setup.** The app listens to the real drum through the microphone. "Tune the app to her drum" teaches it this drum's exact pitches, which takes about 30 seconds.
 
 If the microphone isn't available, every game also works by tapping the drum picture on screen.

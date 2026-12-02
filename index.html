@@ -138,6 +138,29 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--bg);padding:10px 20px 10px 12px;border-radius:24px;font-weight:800;font-size:20px;z-index:6;animation:pop .35s}
 .toast svg{width:52px;height:52px}
 @media(max-width:600px){.today{grid-template-columns:minmax(0,1fr)}}
+/* rhythm game */
+.track{--hx:70px;position:relative;height:150px;background:var(--card);border:2px solid var(--line);border-radius:24px;overflow:hidden;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}
+.lane{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;background:var(--line)}
+.beatline{position:absolute;top:22%;bottom:22%;width:2px;margin-left:-1px;background:var(--line)}
+.hitzone{position:absolute;left:var(--hx);top:50%;width:78px;height:78px;margin:-39px 0 0 -39px;border-radius:50%;border:6px solid var(--ink);opacity:.85}
+.hitzone.flash{animation:hz .25s}
+@keyframes hz{50%{scale:1.22;border-color:#ffd23f}}
+.bub{position:absolute;left:0;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:24px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18);will-change:transform}
+.bub svg{width:34px;height:34px}
+.bub .tail{position:absolute;left:27px;top:50%;height:14px;margin-top:-7px;border-radius:7px;background:inherit;opacity:.4;z-index:-1}
+.bub.hit{animation:popout .35s forwards}
+@keyframes popout{to{scale:1.9;opacity:0}}
+.bub.miss{opacity:.22;filter:grayscale(1)}
+.judge{position:absolute;left:var(--hx);top:6px;transform:translateX(-30%);font-weight:800;font-size:26px;white-space:nowrap;pointer-events:none}
+.judge.show{animation:jd .6s forwards}
+@keyframes jd{0%{opacity:0;translate:0 10px}20%{opacity:1;translate:0 0}80%{opacity:1}100%{opacity:0}}
+.rcount{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;font-weight:800;pointer-events:none}
+.combo{position:absolute;right:16px;top:10px;font-weight:800;font-size:22px;color:var(--accent)}
+.lvls{display:flex;flex-wrap:wrap;gap:8px}
+.lvl{background:var(--card);border:2px solid var(--line);padding:6px 14px;text-align:left;display:grid;line-height:1.2;font-weight:700}
+.lvl small{color:#e9a400;font-size:15px;letter-spacing:1px;min-height:1em}
+.lvl[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.rh .slot #drum{max-width:300px}
 @media(prefers-reduced-motion:reduce){.float{animation:none;opacity:1}.bit{display:none}}
 @media(max-width:760px){.lesson,.homegrid{grid-template-columns:minmax(0,1fr)}#drum{max-width:360px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -174,6 +197,7 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
         <div class="games">
           <button class="game" data-go="echo" style="--c:#1e63d6"><b>Copy me</b><span>Listen, then play it back. It gets one note longer every round!</span><em id="bestEcho"></em></button>
           <button class="game" data-go="hunt" style="--c:#2e9e44"><b>Find the number</b><span>A number pops up. Hit it fast for extra points!</span><em id="bestHunt"></em></button>
+          <button class="game" data-go="rhythm" style="--c:#d9480f"><b>Beat bubbles</b><span>Hit the drum when a bubble reaches the circle!</span><em id="bestRhythm"></em></button>
           <button class="game" data-go="mic" style="--c:#c8385a"><b>Mic setup</b><span>Let the app hear the real drum.</span><em id="calTxt"></em></button>
         </div>
       </div>
@@ -254,6 +278,26 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
           <button class="pill" id="hEars" aria-pressed="false">Ears only (hard)</button>
         </div>
         <p class="tip">Right on the first try: 10 points, plus 5 if it took under 3 seconds. Right after a miss: 5 points. In "Ears only" the number stays hidden — listen and find it by sound.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BEAT BUBBLES -->
+  <section id="v-rhythm" class="hide rh">
+    <div class="stats"><span>Score <b id="rScore">0</b></span><span>Perfect <b id="rPerf">0</b></span><span>Good <b id="rGood">0</b></span><span>Miss <b id="rMiss">0</b></span></div>
+    <div class="track" id="track" aria-label="Rhythm track. Tap here or play the drum when a bubble reaches the circle.">
+      <div class="lane"></div><div id="rLines"></div><div class="hitzone" id="hitzone"></div><div id="bubbles"></div>
+      <div class="judge" id="judge"></div><div class="combo" id="rCombo"></div><div class="rcount" id="rCount"></div>
+    </div>
+    <div class="lesson" style="margin-top:16px">
+      <div class="drumcol"><div class="slot"></div></div>
+      <div>
+        <div class="now"><div><p id="rTitle">Steady beat</p><small id="rSmall">Hit the drum when a bubble reaches the circle. Any tongue counts!</small></div></div>
+        <div class="ctrl" style="grid-template-columns:1fr"><button class="next" id="rGo">Start</button></div>
+        <div class="row"><button class="pill" id="rListen">Listen first</button><button class="pill" id="rSlow" aria-pressed="true">Slow</button></div>
+        <h2 style="font-size:22px;margin:18px 0 8px">Levels</h2>
+        <div class="lvls" id="rLvls"></div>
+        <p class="tip">Perfect = 10 points, Good = 5. Every 8 hits in a row earns a +10 combo bonus. Song levels show the numbers: hit the right one for +5 more. You can also tap the track to play.</p>
       </div>
     </div>
   </section>
@@ -502,7 +546,7 @@ function listenLoop(){
   }else{
     const base=mic.hist.length?Math.min(...mic.hist):r;
     mic.thr=Math.max(0.0025/sens,mic.floor*(sens>=2?2:sens<=0.5?4:2.8));
-    if(now>mic.warm&&now>quietUntil&&now-mic.last>200&&r>mic.thr&&r>base*1.6){mic.pending={t:now,fs:[],pk:pk,pre:mic.ring[(mic.ri+1)%4]};mic.last=now}
+    if(now>mic.warm&&now>quietUntil&&now-mic.last>200&&r>mic.thr&&r>base*1.6){mic.pending={t:now,fs:[],pk:pk,pre:mic.ring[(mic.ri+1)%4]};mic.last=now;if(view==='rhythm')rHit(null,now-30)}
     // background level: drops quickly to quiet moments, rises only very slowly (so a ringing drum isn't mistaken for noise)
     if(r<mic.floor)mic.floor=mic.floor*0.8+r*0.2;else if(r<mic.thr)mic.floor=mic.floor*0.999+r*0.001;
   }
@@ -548,7 +592,7 @@ function calStep(f){
 let view='home';
 function show(v,title,sub){
   stopAll();view=v;
-  for(const s of ['home','lesson','echo','hunt','mic'])$('v-'+s).classList.toggle('hide',s!==v);
+  for(const s of ['home','lesson','echo','hunt','mic','rhythm'])$('v-'+s).classList.toggle('hide',s!==v);
   $('v-'+v).querySelector('.slot').appendChild(D);
   $('homeBtn').classList.toggle('hide',v==='home');
   $('title').textContent=title||'Panda Drum';$('subtitle').textContent=sub||'Songs and games for your drum';
@@ -559,11 +603,13 @@ function heard(k,src){
   if(view==='lesson')lessonHeard(k);
   else if(view==='echo')echoHeard(k);
   else if(view==='hunt')huntHeard(k);
+  else if(view==='rhythm'){if(src==='mic')rPitch(k);else rHit(k,performance.now())}
   else if(view==='mic'&&calIdx<0&&src==='mic'){$('mBig').innerHTML=numHTML(k);$('mBig').style.background=NOTES[k].c;$('mHeard').textContent=`I heard ${NOTES[k].say}!`}
 }
 let timers=[];const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
-function stopAll(){timers.forEach(clearTimeout);timers=[];stopListen();calIdx=-1}
+function stopAll(){timers.forEach(clearTimeout);timers=[];stopListen();calIdx=-1;if(typeof R!=='undefined')rStop()}
 function party(stars,title,sub,again){
+  $('againBtn').textContent='Play again';
   $('partyStars').textContent='★'.repeat(stars)+'☆'.repeat(3-stars);$('partyT').textContent=title;$('partyS').textContent=sub;
   $('party').classList.add('on');$('againBtn').focus();partyAgain=again;fanfare();
 }
@@ -622,7 +668,7 @@ function toast(svg,text){
   document.querySelectorAll('.toast').forEach(t=>t.remove());clearTimeout(toastT);
   const e=document.createElement('div');e.className='toast';e.setAttribute('role','status');e.innerHTML=`${svg}<span></span>`;e.lastChild.textContent=text;
   document.body.appendChild(e);toastT=setTimeout(()=>e.remove(),2800);
-  ['3','5','H1'].forEach((k,i)=>setTimeout(()=>tone(k,1.4),i*110));
+  if(!(view==='rhythm'&&R.state==='play'))['3','5','H1'].forEach((k,i)=>setTimeout(()=>tone(k,1.4),i*110));
 }
 function renderToday(){
   const t=today(),n=Math.floor(t.total/PER_STICKER),into=t.total%PER_STICKER;
@@ -649,6 +695,7 @@ function renderHome(){
   </button>`).join('');
   $('shelf').querySelectorAll('.song').forEach(b=>b.onclick=()=>openSong(b.dataset.id));
   const eb=ls.get(K('pandaEchoBest'),0),hb=ls.get(K('pandaHuntBest'),0);
+  const rs=Object.values(ls.get(K('pandaRhythm'),{})).reduce((a,b)=>a+b,0);$('bestRhythm').textContent=rs?`${rs} stars earned`:'';
   $('bestEcho').textContent=eb?`Best score: ${eb}`:'';$('bestHunt').textContent=hb?`Best score: ${hb}`:'';
   renderCal();
   document.querySelectorAll('[data-prof]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prof===prof));
@@ -787,6 +834,98 @@ function huntOver(){
   party(H.score>=130?3:H.score>=90?2:1,rec?'New best score!':'Great job!',`You scored ${H.score} out of 150.`,huntStart);
 }
 
+// ---------- game: Beat bubbles (rhythm) ----------
+// chart tokens: 1 = one-beat hit, 2 = two-beat hit, h = half-beat hit, r = one-beat rest, R = two-beat rest
+const RBASIC=[
+ {id:'r1',t:'Steady beat',chart:'1 1 1 1 | 1 1 1 1 | 1 1 1 1 | 1 1 1 1'},
+ {id:'r2',t:'Long and short',chart:'1 1 2 | 1 1 2 | 1 1 1 1 | 2 2'},
+ {id:'r3',t:'Shh! Rests',chart:'1 r 1 r | 1 1 1 r | 1 r 1 1 | 1 1 2'},
+ {id:'r4',t:'Quick notes',chart:'1 1 h h 1 | 1 h h 1 1 | h h h h 1 1 | h h 1 2'}
+];
+const PERFECT=110,GOOD=240;
+const R={lv:0,ev:[],start:0,raf:0,state:'idle',demo:false,score:0,combo:0,perf:0,good:0,miss:0,slow:true,beat:800,last:null,px:150};
+function rParse(c){let b=0;const ev=[];for(const t of c.replace(/\|/g,' ').trim().split(/\s+/)){
+  const d={'1':1,'2':2,'h':.5,'r':1,'R':2}[t];if(t!=='r'&&t!=='R')ev.push({b,d,k:null});b+=d}return ev}
+function rLevels(){
+  const songs=SONGS.filter(fits).slice().sort((a,b)=>a.lvl-b.lvl).map(s=>{let b=0;return{id:'s_'+s.id,t:s.t,song:true,ev:s.notes.map(x=>{const e={b,d:x.b,k:x.k};b+=x.b;return e})}});
+  return[...RBASIC.map(l=>({...l,ev:rParse(l.chart)})),...songs];
+}
+function rRenderLevels(){
+  const st=ls.get(K('pandaRhythm'),{}),L=rLevels();if(R.lv>=L.length)R.lv=0;
+  $('rLvls').innerHTML=L.map((l,i)=>`<button class="lvl" data-i="${i}" aria-pressed="${i===R.lv}"><span></span><small>${'★'.repeat(st[l.id]||0)}</small></button>`).join('');
+  $('rLvls').querySelectorAll('.lvl').forEach((b,i)=>{b.firstChild.textContent=(L[i].song?'♪ ':`${i+1}. `)+L[i].t;b.onclick=()=>{if(R.state==='play')return;R.lv=i;rReset();rRenderLevels()}});
+  const l=L[R.lv];$('rTitle').textContent=l.t;
+  $('rSmall').textContent=l.song?'Hit when each bubble reaches the circle. Any tongue counts, the right number gets +5!':'Hit the drum when a bubble reaches the circle. Any tongue counts!';
+}
+function rStats(){$('rScore').textContent=R.score;$('rPerf').textContent=R.perf;$('rGood').textContent=R.good;$('rMiss').textContent=R.miss;$('rCombo').textContent=R.combo>=3?`${R.combo} in a row!`:''}
+function rReset(){rStop();R.score=R.combo=R.perf=R.good=R.miss=0;R.ev=[];$('bubbles').innerHTML='';$('rLines').innerHTML='';$('rCount').textContent='';$('judge').textContent='';rStats();$('rGo').textContent='Start';$('rGo').disabled=false;$('rListen').disabled=false}
+function rStop(){cancelAnimationFrame(R.raf);if(R.state==='play'||R.state==='count')R.state='idle';setWant(null)}
+function click(hi){try{const a=actx(),t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.frequency.value=hi?1760:1320;o.type='triangle';
+  g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.0001,t+.06);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.07)}catch(e){}}
+function rStart(demo){
+  rReset();const L=rLevels(),l=L[R.lv];
+  R.demo=demo;R.beat=60000/((l.song?84:76)*(R.slow?0.78:1));
+  const w=$('track').clientWidth,hx=w<520?52:70;$('track').style.setProperty('--hx',hx+'px');
+  R.hx=hx;R.px=Math.max(70,(w-hx-30)/(w<520?3:4));   // pixels per beat
+  R.ev=l.ev.map(e=>({...e,done:false,el:null}));
+  $('bubbles').innerHTML=R.ev.map((e,i)=>{const c=e.k?NOTES[e.k].c:'#ffd23f',tail=e.d>=1.5?`<i class="tail" style="width:${Math.round(e.d*R.px-40)}px"></i>`:'';
+    return`<div class="bub" data-i="${i}" style="background:${c}">${tail}${e.k?numHTML(e.k):STAR}</div>`}).join('');
+  R.ev.forEach((e,i)=>e.el=$('bubbles').children[i]);
+  const total=R.ev.length?R.ev[R.ev.length-1].b+R.ev[R.ev.length-1].d:4;
+  $('rLines').innerHTML=Array.from({length:Math.ceil(total)+1},(_,i)=>`<i class="beatline" data-b="${i}"></i>`).join('');
+  R.lines=[...$('rLines').children];
+  const now=performance.now();R.start=now+4*R.beat+250;R.end=R.start+total*R.beat+900;R.state='count';
+  $('rGo').textContent=demo?'Listening…':'Playing…';$('rGo').disabled=true;$('rListen').disabled=true;
+  ['3','2','1','Go!'].forEach((txt,i)=>later(()=>{$('rCount').textContent=txt;click(i===3);quietUntil=Math.max(quietUntil,performance.now()+90);if(i===3)later(()=>{$('rCount').textContent=''},R.beat*0.8)},250+i*R.beat));
+  later(()=>{if(R.state==='count')R.state='play'},250+3*R.beat);
+  R.raf=requestAnimationFrame(rTick);
+}
+function rTick(){
+  const now=performance.now();
+  for(const e of R.ev){
+    const t=R.start+e.b*R.beat,x=R.hx+(t-now)/R.beat*R.px;
+    if(!e.done||e.el.classList.contains('miss'))e.el.style.transform=`translateX(${x}px)`;
+    if(e.done)continue;
+    if(R.demo&&now>=t){e.done=true;tone(e.k||'1',1.2);flash(e.k||'1');rPop(e,'Listen');continue}
+    if(!R.demo&&now-t>GOOD){e.done=true;e.el.classList.add('miss');R.miss++;R.combo=0;rJudge('Miss','var(--soft)');rStats()}
+  }
+  for(const l of R.lines){l.style.left=(R.hx+(R.start+ +l.dataset.b*R.beat-now)/R.beat*R.px)+'px'}
+  const nx=R.ev.find(e=>!e.done);setWant(nx&&nx.k&&nx.b*R.beat+R.start-now<R.beat*1.2?nx.k:null);
+  if(now>R.end){rFinish();return}
+  R.raf=requestAnimationFrame(rTick);
+}
+function rJudge(txt,col){const j=$('judge');j.textContent=txt;j.style.color=col;j.classList.remove('show');void j.offsetWidth;j.classList.add('show')}
+function rPop(e){e.el.classList.add('hit');const h=$('hitzone');h.classList.remove('flash');void h.offsetWidth;h.classList.add('flash')}
+function rHit(k,t){
+  if(R.state!=='play'||R.demo)return;
+  let best=null,bd=1e9;
+  for(const e of R.ev){if(e.done)continue;const d=Math.abs(t-(R.start+e.b*R.beat));if(d<bd){bd=d;best=e}}
+  if(!best||bd>GOOD)return;            // stray hits are free — no penalty
+  best.done=true;best.hitAt=t;best.noteOk=false;R.last=best;rPop(best);
+  let pts;
+  if(bd<=PERFECT){R.perf++;pts=10;rJudge(pick(['Perfect!','Perfect!','Wow!','Perfect!']),'var(--good)')}
+  else{R.good++;pts=5;rJudge(t<R.start+best.b*R.beat?'Good — a bit early':'Good — a bit late','#e09b00')}
+  R.combo++;
+  if(R.combo%8===0){pts+=10;later(()=>rJudge(`${R.combo} in a row! +10`,'var(--accent)'),300);burst(10)}
+  if(k&&best.k){best.noteChecked=true;if(k===best.k){pts+=5;best.noteOk=true}}
+  R.score+=pts;award(pts,'Beat bubbles',{quiet:true});rStats();
+}
+function rPitch(k){                     // the mic hears the note a moment after the beat
+  const e=R.last;if(!e||e.noteChecked||!e.k||performance.now()-e.hitAt>700)return;
+  e.noteChecked=true;if(k===e.k){R.score+=5;award(5,'Beat bubbles',{quiet:true});rJudge('Right note! +5','var(--good)');rStats()}
+}
+function rFinish(){
+  cancelAnimationFrame(R.raf);setWant(null);
+  const demo=R.demo;R.state='done';$('rGo').textContent=demo?'Start':'Play again';$('rGo').disabled=false;$('rListen').disabled=false;
+  if(demo){R.state='idle';$('bubbles').innerHTML='';return}
+  const L=rLevels(),l=L[R.lv],n=R.ev.length,acc=(R.perf+R.good*0.6)/n,stars=acc>=0.85?3:acc>=0.6?2:acc>=0.3?1:0;
+  const st=ls.get(K('pandaRhythm'),{});if(stars>(st[l.id]||0)){st[l.id]=stars;ls.set(K('pandaRhythm'),st)}
+  rRenderLevels();
+  const nextUp=stars>=2&&R.lv<L.length-1;
+  party(Math.max(1,stars),stars===3?'Super rhythm!':stars===2?'Great beat!':'Good try!',`${R.perf} perfect, ${R.good} good, ${R.miss} missed — ${R.score} points.`+(nextUp?' Next level is ready!':''),()=>{if(nextUp){R.lv++;rRenderLevels()}rStart(false)});
+  $('againBtn').textContent=nextUp?'Next level':'Play again';
+}
+
 // ---------- wiring ----------
 mountDrum();show('home');setMic('off');renderPts();
 document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>setProfile(b.dataset.prof));
@@ -796,12 +935,17 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   if(g==='echo'){E.state='idle';E.seq=[];E.round=0;E.score=0;E.hearts=3;show('echo','Copy me','Listen, then play it back');echoRender();$('eGo').textContent='Start';$('eStatus').textContent='Press Start. Watch and listen, then copy!';$('eSmall').textContent='Each note you get right is 10 points.'}
   if(g==='hunt'){H.state='idle';H.round=0;H.score=0;H.target=null;show('hunt','Find the number','Hit it fast for bonus points');huntRender();$('hGo').textContent='Start';$('hStatus').textContent='Press Start!'}
   if(g==='mic'){show('mic','Mic setup','Let the app hear the drum');renderCal()}
+  if(g==='rhythm'){show('rhythm','Beat bubbles','Hit the drum on the beat');rReset();rRenderLevels()}
 });
 $('micChip').onclick=()=>{show('mic','Mic setup','Let the app hear the drum');renderCal()};
 $('mOn').onclick=startMic;
 $('calGo').onclick=calStart;
 $('calReset').onclick=()=>{cal={};ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal()};
 $('eGo').onclick=echoStart;
+$('rGo').onclick=()=>{startMic();rStart(false)};
+$('rListen').onclick=()=>rStart(true);
+$('rSlow').onclick=()=>{if(R.state==='play'||R.state==='count')return;R.slow=!R.slow;$('rSlow').setAttribute('aria-pressed',R.slow);$('rSlow').textContent=R.slow?'Slow':'Normal speed'};
+$('track').addEventListener('pointerdown',e=>{e.preventDefault();rHit(null,performance.now())});
 $('eAgain').onclick=()=>{if(E.state==='turn')echoDemo()};
 $('eEasy').onclick=()=>{E.easy=!E.easy;$('eEasy').setAttribute('aria-pressed',E.easy);echoRender()};
 $('hGo').onclick=huntStart;
@@ -822,7 +966,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowRight'){e.preventDefault();if(!playing)step(1)}
   if(e.key==='ArrowLeft'){e.preventDefault();if(!playing)step(-1)}
 });
-window.__panda={yin,classify,E,H,mic};
+window.__panda={yin,classify,E,H,mic,R};
 }
 </script>
 </body>
