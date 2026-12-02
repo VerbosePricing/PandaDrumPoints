@@ -1,10 +1,17 @@
 # Panda Drum Points
 
-A song-and-games app for an 8-note **Panda Drum Mini** (tongues marked low 5, low 6, 1, 2, 3, 5, 6, high 1), made for a 6-year-old. It's one HTML file with no build step.
+A song-and-games app for Panda Drums, made for a 6-year-old (and her dad). It's one HTML file with no build step.
+
+Choose a drum at the top of the menu:
+
+- **Her pink drum:** an 8-note Panda Drum Mini, marked low 5, low 6, 1, 2, 3, 5, 6, high 1. 7 songs.
+- **Dad's blue drum:** an 11-note Panda Drum, marked low 5 (the middle tongue), low 6, low 7, 1, 2, 3, 4, 5, 6, 7, high 1. 14 songs, including Twinkle Twinkle, Jingle Bells, Happy Birthday, Ode to Joy, Frère Jacques, London Bridge and Row Row Row Your Boat.
+
+Each drum keeps its own tuning, best scores, song stars and picture rotation.
 
 ## What's inside
 
-- **Songs.** Seven songs that fit the drum's notes: Hot Cross Buns, Mary Had a Little Lamb, Rain Rain Go Away, Old MacDonald, Camptown Races, Amazing Grace and Auld Lang Syne. The app lights up each note, and "Listen" plays the whole song.
+- **Songs.** The app lights up each note, and "Listen" plays the whole song. With the mic on, each song moves to the next note by itself when the right note is played.
 - **Copy me.** The app plays a short tune and the player copies it back. Each round adds one note. You get 10 points per correct note plus a bonus for each finished round, and you have 3 hearts.
 - **Find the number.** A number appears and the player hits it on the drum. There are 10 rounds, with bonus points for quick hits. "Ears only" mode hides the number so the player has to find it by sound.
 - **Mic setup.** The app listens to the real drum through the microphone. "Tune the app to her drum" teaches it this drum's exact pitches, which takes about 30 seconds.

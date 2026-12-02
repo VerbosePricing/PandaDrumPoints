@@ -88,6 +88,8 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
 .back{background:var(--card);border:2px solid var(--line);font-weight:700;font-size:20px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
 .pill{background:var(--card);border:2px solid var(--line);padding:0 16px;font-weight:700}
+.who{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.who .pill{font-size:18px}
 .pill[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .tip{color:var(--soft);font-size:15px;margin-top:14px}
 .panel{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:12px}
@@ -122,6 +124,10 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
 
   <!-- MENU -->
   <section id="v-home">
+    <div class="who" role="group" aria-label="Whose drum is playing?">
+      <button class="pill" data-prof="mini">Her pink drum · 8 notes</button>
+      <button class="pill" data-prof="plus">Dad’s blue drum · 11 notes</button>
+    </div>
     <div class="homegrid">
       <div class="drumcol"><div class="slot"></div>
         <button class="turn" data-turn>Turn the drum ↻</button>
@@ -138,7 +144,7 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
     </div>
     <h2 style="margin-top:30px">Songs</h2>
     <div class="shelf" id="shelf"></div>
-    <p class="tip">These songs only use the notes on this drum (low 5, low 6, 1, 2, 3, 5, 6, high 1).</p>
+    <p class="tip" id="songTip"></p>
   </section>
 
   <!-- SONG LESSON -->
@@ -245,16 +251,29 @@ h2{font-size:28px;line-height:1.1;margin:0 0 10px;font-weight:800}
 {
 // ---------- drum + notes ----------
 const NOTES={
- 'L5':{d:'5',m:'lo',f:196.00,c:'#d62839',say:'low 5',pos:0,  sz:3},
- 'L6':{d:'6',m:'lo',f:220.00,c:'#f77f00',say:'low 6',pos:135,sz:2},
- '1': {d:'1',m:'',  f:261.63,c:'#e0a800',say:'1',    pos:180,sz:3},
- '2': {d:'2',m:'',  f:293.66,c:'#2e9e44',say:'2',    pos:225,sz:2},
- '3': {d:'3',m:'',  f:329.63,c:'#0096a8',say:'3',    pos:90, sz:1},
- '5': {d:'5',m:'',  f:392.00,c:'#1e63d6',say:'5',    pos:270,sz:1},
- '6': {d:'6',m:'',  f:440.00,c:'#7b3fe4',say:'6',    pos:45, sz:0},
- 'H1':{d:'1',m:'hi',f:523.25,c:'#c2187a',say:'high 1',pos:315,sz:0}
+ 'L5':{d:'5',m:'lo',f:196.00,c:'#d62839',say:'low 5'},
+ 'L6':{d:'6',m:'lo',f:220.00,c:'#f77f00',say:'low 6'},
+ 'L7':{d:'7',m:'lo',f:246.94,c:'#8d5524',say:'low 7'},
+ '1': {d:'1',m:'',  f:261.63,c:'#e0a800',say:'1'},
+ '2': {d:'2',m:'',  f:293.66,c:'#2e9e44',say:'2'},
+ '3': {d:'3',m:'',  f:329.63,c:'#0096a8',say:'3'},
+ '4': {d:'4',m:'',  f:349.23,c:'#5f7a00',say:'4'},
+ '5': {d:'5',m:'',  f:392.00,c:'#1e63d6',say:'5'},
+ '6': {d:'6',m:'',  f:440.00,c:'#7b3fe4',say:'6'},
+ '7': {d:'7',m:'',  f:493.88,c:'#455a64',say:'7'},
+ 'H1':{d:'1',m:'hi',f:523.25,c:'#c2187a',say:'high 1'}
 };
-const ORDER=['L5','L6','1','2','3','5','6','H1'];
+// Each drum: notes low→high, where each tongue sits (clockwise angle) and its size (0 small … 3 big)
+const PROFILES={
+ mini:{name:'Her pink drum',short:'pink drum',sfx:'',order:['L5','L6','1','2','3','5','6','H1'],
+   lay:{L5:[0,3],L6:[135,2],'1':[180,3],'2':[225,2],'3':[90,1],'5':[270,1],'6':[45,0],H1:[315,0]},
+   sz:[[96,30],[108,33],[118,36],[128,39]],body:['#f08aa0','#d9577a','#a83456'],face:['#f2a0b2','#dd6385']},
+ plus:{name:'Dad’s blue drum',short:'blue drum',sfx:'_plus',order:['L5','L6','L7','1','2','3','4','5','6','7','H1'],center:'L5',
+   lay:{'6':[6,0],H1:[44,0],L6:[88,3],'7':[128,0],'5':[162,1],'3':[196,1],'1':[230,2],L7:[266,3],'2':[300,2],'4':[334,1]},
+   sz:[[92,24],[100,27],[108,29],[116,31]],body:['#c3dbec','#93b6d0','#5f86a6'],face:['#d4e6f3','#a3c3db']}
+};
+let prof='mini';try{if(localStorage.getItem('pandaProfile')==='"plus"')prof='plus'}catch(e){}
+let P=PROFILES[prof],ORDER=P.order;
 const SONGS=[
  {id:'hcb',t:'Hot Cross Buns',lvl:1,s:"3 2 1- | 3 2 1- | 1_ 1_ 1_ 1_ 2_ 2_ 2_ 2_ | 3 2 1-"},
  {id:'mary',t:'Mary Had a Little Lamb',lvl:1,s:"3. 2_ 1 2 | 3 3 3- | 2 2 2- | 3 5 5- | 3. 2_ 1 2 | 3 3 3 3 | 2 2 3 2 | 1="},
@@ -262,8 +281,17 @@ const SONGS=[
  {id:'mac',t:'Old MacDonald',lvl:2,s:"1 1 1 5, | 6, 6, 5,- | 3 3 2 2 | 1= 5, | 1 1 1 5, | 6, 6, 5,- | 3 3 2 2 | 1="},
  {id:'camp',t:'Camptown Races',lvl:2,s:"5_ 5_ 3_ 5_ 6_ 5_ 3 | 3_ 2. 3_ 2. | 5_ 5_ 3_ 5_ 6_ 5_ 3 | 2 3_ 2_ 1-"},
  {id:'grace',t:'Amazing Grace',lvl:3,s:"5, 1- 3_ 1_ | 3- 2 1- 6, | 5,- 5, 1- 3_ 1_ | 3- 2 5= | 3. 5_ 3_ 1_ | 3- 2 1- 6, | 5,- 5, 1- 3_ 1_ | 3- 2 1="},
- {id:'auld',t:'Auld Lang Syne',lvl:3,s:"5, 1. 1_ 1 3 | 2. 1_ 2 3_ 2_ | 1. 1_ 3 5 | 6= 6 | 5. 3_ 3 1 | 2. 1_ 2 3_ 2_ | 1. 6,_ 6, 5, | 1="}
+ {id:'auld',t:'Auld Lang Syne',lvl:3,s:"5, 1. 1_ 1 3 | 2. 1_ 2 3_ 2_ | 1. 1_ 3 5 | 6= 6 | 5. 3_ 3 1 | 2. 1_ 2 3_ 2_ | 1. 6,_ 6, 5, | 1="},
+ // these need 4 or 7, so they only show for the 11-note drum
+ {id:'twinkle',t:'Twinkle Twinkle Little Star',lvl:2,s:"1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1- | 5 5 4 4 | 3 3 2- | 5 5 4 4 | 3 3 2- | 1 1 5 5 | 6 6 5- | 4 4 3 3 | 2 2 1-"},
+ {id:'frere',t:'Frère Jacques',lvl:2,s:"1 2 3 1 | 1 2 3 1 | 3 4 5- | 3 4 5- | 5_ 6_ 5_ 4_ 3 1 | 5_ 6_ 5_ 4_ 3 1 | 1 5, 1- | 1 5, 1-"},
+ {id:'london',t:'London Bridge',lvl:2,s:"5. 6_ 5 4 | 3 4 5- | 2 3 4- | 3 4 5- | 5. 6_ 5 4 | 3 4 5- | 2- 5- | 3 1-"},
+ {id:'row',t:'Row, Row, Row Your Boat',lvl:2,s:"1. 1. | 1 2_ 3. | 3 2_ 3 4_ | 5= | 1'_ 1'_ 1'_ 5_ 5_ 5_ | 3_ 3_ 3_ 1_ 1_ 1_ | 5 4_ 3 2_ | 1="},
+ {id:'bday',t:'Happy Birthday',lvl:3,s:"5,_ 5,_ 6, 5, | 1 7,- | 5,_ 5,_ 6, 5, | 2 1- | 5,_ 5,_ 5 3 | 1 7, 6,- | 4_ 4_ 3 1 | 2 1="},
+ {id:'ode',t:'Ode to Joy',lvl:3,s:"3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 3. 2_ 2- | 3 3 4 5 | 5 4 3 2 | 1 1 2 3 | 2. 1_ 1-"},
+ {id:'jingle',t:'Jingle Bells',lvl:3,s:"3 3 3- | 3 3 3- | 3 5 1. 2_ | 3= | 4 4 4. 4_ | 4 3 3 3_ 3_ | 3 2 2 3 | 2- 5- | 3 3 3- | 3 3 3- | 3 5 1. 2_ | 3= | 4 4 4 4 | 4 3 3 3_ 3_ | 5 5 4 2 | 1="}
 ];
+const fits=s=>s.notes.every(x=>ORDER.includes(x.k));
 const parse=s=>s.split('|').map(p=>p.trim().split(/\s+/).map(t=>{
   const m=t.match(/^(\d)([,']?)([-=._]?)$/);const k=m[2]===','?'L'+m[1]:m[2]==="'"?'H'+m[1]:m[1];
   return{k,b:{'-':2,'=':3,'.':1.5,'_':.5}[m[3]]||1}}));
@@ -272,6 +300,7 @@ const numHTML=k=>{const n=NOTES[k];return`<span class="num">${n.d}${n.m?`<i clas
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const $=id=>document.getElementById(id);
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const K=b=>b+P.sfx;
 const pick=(arr,not)=>{let k;do{k=arr[Math.floor(Math.random()*arr.length)]}while(arr.length>1&&k===not);return k};
 
 // ---------- sound ----------
@@ -289,32 +318,39 @@ function tone(k,dur=1.6){
 const fanfare=()=>['1','3','5','H1'].forEach((k,i)=>setTimeout(()=>tone(k,2),i*140));
 
 // ---------- drum picture (one drum, moved into whichever view is open) ----------
-let rot=ls.get('pandaRot',0);
-const SZ=[[96,30],[108,33],[118,36],[128,39]];
+let rot=ls.get(K('pandaRot'),0);
 function petal(L,w){const y0=6,y1=y0+L;
   return`M${200-w} ${y0} L${200-w} ${y0+L*.45} C${200-w} ${y1-22} ${200-9} ${y1-14} 200 ${y1} C${200+9} ${y1-14} ${200+w} ${y1-22} ${200+w} ${y0+L*.45} L${200+w} ${y0}`}
+function badge(n,x,y){return`<circle cx="${x}" cy="${y}" r="20" fill="${n.c}"/>
+  <text x="${x}" y="${y+9}" text-anchor="middle" font-size="27" font-weight="800" fill="#fff" font-family="Baloo 2, sans-serif">${n.d}</text>
+  ${n.m==='lo'?`<circle cx="${x}" cy="${y+15}" r="3" fill="#fff"/>`:n.m==='hi'?`<circle cx="${x}" cy="${y-14}" r="3" fill="#fff"/>`:''}`}
 function drumSVG(){
   let tg='';
   for(const k of ORDER){
-    const n=NOTES[k],a=n.pos+rot,[L,w]=SZ[n.sz],ly=6+L*.48;
+    const n=NOTES[k];
+    if(k===P.center){
+      let d='';for(let i=0;i<=60;i++){const t=i/60*Math.PI*2,r=60+7*Math.cos(5*(t+rot*Math.PI/180));d+=(i?'L':'M')+(200+r*Math.sin(t)).toFixed(1)+' '+(200-r*Math.cos(t)).toFixed(1)}
+      tg+=`<g class="tg" data-k="${k}" role="button" tabindex="0" aria-label="${n.say}"><path class="face" d="${d}Z" fill="url(#pk)" stroke="#1a1012" stroke-width="5" stroke-linejoin="round"/>${badge(n,200,200)}</g>`;
+      continue;
+    }
+    const [ang,sz]=P.lay[k],a=ang+rot,[L,w]=P.sz[sz],ly=6+L*.5;
     tg+=`<g class="tg" data-k="${k}" role="button" tabindex="0" aria-label="${n.say}"><g transform="rotate(${a} 200 200)">
       <path class="face" d="${petal(L,w)}Z" fill="url(#pk)"/>
       <path d="${petal(L,w)}" fill="none" stroke="#1a1012" stroke-width="5" stroke-linecap="round"/>
-      <g transform="rotate(${-a} 200 ${ly})"><circle cx="200" cy="${ly}" r="20" fill="${n.c}"/>
-      <text x="200" y="${ly+9}" text-anchor="middle" font-size="27" font-weight="800" fill="#fff" font-family="Baloo 2, sans-serif">${n.d}</text>
-      ${n.m==='lo'?`<circle cx="200" cy="${ly+15}" r="3" fill="#fff"/>`:n.m==='hi'?`<circle cx="200" cy="${ly-14}" r="3" fill="#fff"/>`:''}</g></g></g>`;
+      <g transform="rotate(${-a} 200 ${ly})">${badge(n,200,ly)}</g></g></g>`;
   }
-  return`<svg viewBox="0 0 400 400" aria-label="Pink Panda drum with 8 petal tongues">
-    <defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#f08aa0"/><stop offset=".65" stop-color="#d9577a"/><stop offset="1" stop-color="#a83456"/></radialGradient>
-    <radialGradient id="pk" cx=".4" cy=".3" r="1"><stop offset="0" stop-color="#f2a0b2"/><stop offset="1" stop-color="#dd6385"/></radialGradient>
+  const panda=P.center?'':`<g transform="translate(200 200)"><circle r="30" fill="#f7f4f2"/><circle cx="-21" cy="-22" r="11" fill="#1a1012"/><circle cx="21" cy="-22" r="11" fill="#1a1012"/>
+    <ellipse cx="-10" cy="-3" rx="7" ry="9" fill="#1a1012"/><ellipse cx="10" cy="-3" rx="7" ry="9" fill="#1a1012"/><circle cx="-8" cy="-5" r="2.3" fill="#fff"/><circle cx="12" cy="-5" r="2.3" fill="#fff"/>
+    <ellipse cx="0" cy="9" rx="5" ry="3.5" fill="#1a1012"/><path d="M-5 15 Q0 19 5 15" stroke="#1a1012" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>`;
+  return`<svg viewBox="0 0 400 400" aria-label="${P.name} with ${ORDER.length} tongues">
+    <defs><radialGradient id="dg" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="${P.body[0]}"/><stop offset=".65" stop-color="${P.body[1]}"/><stop offset="1" stop-color="${P.body[2]}"/></radialGradient>
+    <radialGradient id="pk" cx=".4" cy=".3" r="1"><stop offset="0" stop-color="${P.face[0]}"/><stop offset="1" stop-color="${P.face[1]}"/></radialGradient>
     <clipPath id="cp"><circle cx="200" cy="200" r="186"/></clipPath></defs>
     <ellipse cx="200" cy="388" rx="160" ry="10" fill="rgba(0,0,0,.16)"/>
     <circle cx="200" cy="200" r="194" fill="url(#dg)"/>
     <g clip-path="url(#cp)">${tg}</g>
     <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
-    <g transform="translate(200 200)"><circle r="30" fill="#f7f4f2"/><circle cx="-21" cy="-22" r="11" fill="#1a1012"/><circle cx="21" cy="-22" r="11" fill="#1a1012"/>
-    <ellipse cx="-10" cy="-3" rx="7" ry="9" fill="#1a1012"/><ellipse cx="10" cy="-3" rx="7" ry="9" fill="#1a1012"/><circle cx="-8" cy="-5" r="2.3" fill="#fff"/><circle cx="12" cy="-5" r="2.3" fill="#fff"/>
-    <ellipse cx="0" cy="9" rx="5" ry="3.5" fill="#1a1012"/><path d="M-5 15 Q0 19 5 15" stroke="#1a1012" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>
+    ${panda}
   </svg>`;
 }
 const D=$('drum');
@@ -335,7 +371,7 @@ function mountDrum(){
 const setWant=k=>{wantKey=k;want(k)};
 
 // ---------- listening (mic + pitch detection) ----------
-let cal=ls.get('pandaCal',{}),sens=ls.get('pandaSens',1);
+let cal=ls.get(K('pandaCal'),{}),sens=ls.get('pandaSens',1);
 const freqOf=k=>cal[k]||NOTES[k].f;
 const mic={state:'off',an:null,buf:null,rate:48000,hist:[],floor:0.004,last:0,pending:null};
 function yin(b,sr){
@@ -404,7 +440,7 @@ function gotPitch(f){
 let calIdx=-1,calTmp={};
 function renderCal(){
   $('calRow').innerHTML=ORDER.map((k,i)=>`<span class="chip${(calIdx>=0?calTmp[k]:cal[k])?' got':''}${i===calIdx?' cur':''}" style="background:${NOTES[k].c}">${numHTML(k)}</span>`).join('');
-  const n=Object.keys(cal).length;$('calTxt').textContent=n===8?'Tuned to her drum':'Not tuned yet';
+  const n=Object.keys(cal).length;$('calTxt').textContent=n===ORDER.length?`Tuned to the ${P.short}`:'Not tuned yet';
 }
 async function calStart(){
   if(!(await startMic()))return;
@@ -419,7 +455,7 @@ function calStep(f){
   if(prev&&f<prev*1.03){$('mHeard').textContent=`That sounded lower than the last one. Hit ${NOTES[k].say} again.`;return}
   calTmp[k]=f;calIdx++;
   if(calIdx<ORDER.length){nextCal();return}
-  cal=calTmp;ls.set('pandaCal',cal);calIdx=-1;setWant(null);renderCal();
+  cal=calTmp;ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal();
   $('mBig').textContent='★';$('mBig').style.background='var(--good)';$('mHeard').textContent='All tuned! Now hit any note to test.';fanfare();
 }
 
@@ -449,17 +485,26 @@ function party(stars,title,sub,again){
 let partyAgain=null;
 
 // ---------- menu ----------
-let best=ls.get('pandaStars2',{});
+let best=ls.get(K('pandaStars2'),{});
 function renderHome(){
-  $('shelf').innerHTML=SONGS.map(s=>`<button class="song" data-id="${s.id}">
+  $('shelf').innerHTML=SONGS.filter(fits).map(s=>`<button class="song" data-id="${s.id}">
     <b>${s.t}</b>
     <span class="dots">${s.notes.slice(0,8).map(x=>`<span class="chip" style="background:${NOTES[x.k].c}">${numHTML(x.k)}</span>`).join('')}</span>
     <span class="meta"><span>${['','Easy','Medium','Harder'][s.lvl]} · ${s.notes.length} notes</span><span class="stars">${best[s.id]?'★★★':''}</span></span>
   </button>`).join('');
   $('shelf').querySelectorAll('.song').forEach(b=>b.onclick=()=>openSong(b.dataset.id));
-  const eb=ls.get('pandaEchoBest',0),hb=ls.get('pandaHuntBest',0);
+  const eb=ls.get(K('pandaEchoBest'),0),hb=ls.get(K('pandaHuntBest'),0);
   $('bestEcho').textContent=eb?`Best score: ${eb}`:'';$('bestHunt').textContent=hb?`Best score: ${hb}`:'';
   renderCal();
+  document.querySelectorAll('[data-prof]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.prof===prof));
+  const names=ORDER.map(k=>NOTES[k].say).join(', ');
+  $('songTip').textContent=`${SONGS.filter(fits).length} songs fit the ${P.short} (${names}).`+(prof==='mini'?' Switch to Dad’s blue drum for songs that need a 4 or 7, like Twinkle Twinkle and Jingle Bells.':'');
+  $('subtitle').textContent=`Songs and games · ${P.name}`;
+}
+function setProfile(p){
+  prof=p;P=PROFILES[p];ORDER=P.order;ls.set('pandaProfile',p);
+  rot=ls.get(K('pandaRot'),0);cal=ls.get(K('pandaCal'),{});best=ls.get(K('pandaStars2'),{});
+  mountDrum();renderHome();
 }
 
 // ---------- songs ----------
@@ -485,7 +530,7 @@ function lessonHeard(k){
 }
 function step(d,sound=true){
   if(!song||view!=='lesson')return;
-  if(d>0&&idx===song.notes.length-1){best[song.id]=1;ls.set('pandaStars2',best);party(3,'You did it!',`You played all of ${song.t}!`,()=>{idx=0;renderLesson()});return}
+  if(d>0&&idx===song.notes.length-1){best[song.id]=1;ls.set(K('pandaStars2'),best);party(3,'You did it!',`You played all of ${song.t}!`,()=>{idx=0;renderLesson()});return}
   idx=Math.max(0,Math.min(song.notes.length-1,idx+d));
   if(sound&&d<0)tone(song.notes[idx].k);
   renderLesson();
@@ -505,7 +550,7 @@ function listenSong(){
 // ---------- game: Copy me ----------
 const E={seq:[],pos:0,score:0,hearts:3,round:0,state:'idle',easy:false};
 function echoRender(){
-  $('eRound').textContent=E.round;$('eScore').textContent=E.score;$('eBest').textContent=ls.get('pandaEchoBest',0);
+  $('eRound').textContent=E.round;$('eScore').textContent=E.score;$('eBest').textContent=ls.get(K('pandaEchoBest'),0);
   $('eHearts').textContent='♥'.repeat(E.hearts)+'♡'.repeat(3-E.hearts);
   $('eSeq').innerHTML=E.seq.map((k,i)=>{
     const hide=E.state==='turn'&&!E.easy&&i>=E.pos;
@@ -513,7 +558,7 @@ function echoRender(){
   $('eAgain').disabled=E.state!=='turn';
   $('eGo').classList.toggle('hide',E.state!=='idle'&&E.state!=='over');
 }
-const echoPool=()=>E.round<=3?['1','2','3','5']:E.round<=6?['L6','1','2','3','5','6']:ORDER;
+const echoPool=()=>E.round<=3?['1','2','3','5']:E.round<=6?['L6','1','2','3','4','5','6'].filter(k=>ORDER.includes(k)):ORDER;
 function echoStart(){startMic();E.seq=[];E.score=0;E.hearts=3;E.round=0;echoNext()}
 function echoNext(){
   E.round++;
@@ -548,8 +593,8 @@ function echoHeard(k){
   }
 }
 function echoOver(){
-  E.state='over';const longest=E.seq.length-1,b=ls.get('pandaEchoBest',0),rec=E.score>b;
-  if(rec)ls.set('pandaEchoBest',E.score);echoRender();$('eGo').textContent='Play again';
+  E.state='over';const longest=E.seq.length-1,b=ls.get(K('pandaEchoBest'),0),rec=E.score>b;
+  if(rec)ls.set(K('pandaEchoBest'),E.score);echoRender();$('eGo').textContent='Play again';
   $('eStatus').textContent=`Game over — ${E.score} points`;$('eSmall').textContent=`Longest copy: ${longest} notes`;
   party(longest>=6?3:longest>=4?2:1,rec?'New best score!':'Great playing!',`${E.score} points. You copied ${longest} notes in a row!`,echoStart);
 }
@@ -557,7 +602,7 @@ function echoOver(){
 // ---------- game: Find the number ----------
 const H={round:0,score:0,target:null,t0:0,missed:false,state:'idle',ears:false};
 function huntRender(){
-  $('hRound').textContent=H.round;$('hScore').textContent=H.score;$('hBest').textContent=ls.get('pandaHuntBest',0);
+  $('hRound').textContent=H.round;$('hScore').textContent=H.score;$('hBest').textContent=ls.get(K('pandaHuntBest'),0);
   const show=H.target&&(!H.ears||H.state==='got');
   $('hBig').innerHTML=show?numHTML(H.target):'?';$('hBig').style.background=show?NOTES[H.target].c:'var(--line)';
   $('hHear').disabled=$('hSkip').disabled=H.state!=='go';
@@ -581,13 +626,14 @@ function huntHeard(k){
   }else{oops(k);H.missed=true;$('hStatus').textContent='Not that one — try again!';$('hSmall').textContent=`That was ${NOTES[k].say}.`}
 }
 function huntOver(){
-  H.state='idle';const b=ls.get('pandaHuntBest',0),rec=H.score>b;if(rec)ls.set('pandaHuntBest',H.score);
+  H.state='idle';const b=ls.get(K('pandaHuntBest'),0),rec=H.score>b;if(rec)ls.set(K('pandaHuntBest'),H.score);
   huntRender();$('hGo').textContent='Play again';$('hStatus').textContent=`Done! ${H.score} points`;$('hSmall').textContent='';
   party(H.score>=130?3:H.score>=90?2:1,rec?'New best score!':'Great job!',`You scored ${H.score} out of 150.`,huntStart);
 }
 
 // ---------- wiring ----------
 mountDrum();show('home');setMic('off');
+document.querySelectorAll('[data-prof]').forEach(b=>b.onclick=()=>setProfile(b.dataset.prof));
 document.querySelectorAll('[data-sens]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.sens===sens);b.onclick=()=>{sens=+b.dataset.sens;ls.set('pandaSens',sens);document.querySelectorAll('[data-sens]').forEach(x=>x.setAttribute('aria-pressed',x===b))}});
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
   const g=b.dataset.go;
@@ -598,7 +644,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{
 $('micChip').onclick=()=>{show('mic','Mic setup','Let the app hear the drum');renderCal()};
 $('mOn').onclick=startMic;
 $('calGo').onclick=calStart;
-$('calReset').onclick=()=>{cal={};ls.set('pandaCal',cal);calIdx=-1;setWant(null);renderCal()};
+$('calReset').onclick=()=>{cal={};ls.set(K('pandaCal'),cal);calIdx=-1;setWant(null);renderCal()};
 $('eGo').onclick=echoStart;
 $('eAgain').onclick=()=>{if(E.state==='turn')echoDemo()};
 $('eEasy').onclick=()=>{E.easy=!E.easy;$('eEasy').setAttribute('aria-pressed',E.easy);echoRender()};
@@ -614,13 +660,13 @@ $('slowBtn').onclick=()=>{slow=!slow;$('slowBtn').setAttribute('aria-pressed',sl
 $('homeBtn').onclick=()=>show('home');
 $('againBtn').onclick=()=>{$('party').classList.remove('on');partyAgain&&partyAgain()};
 $('moreBtn').onclick=()=>{$('party').classList.remove('on');show('home')};
-document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{rot=(rot+45)%360;ls.set('pandaRot',rot);mountDrum()});
+document.querySelectorAll('[data-turn]').forEach(b=>b.onclick=()=>{rot=(rot+45)%360;ls.set(K('pandaRot'),rot);mountDrum()});
 document.addEventListener('keydown',e=>{
   if(view!=='lesson'||$('party').classList.contains('on'))return;
   if(e.key==='ArrowRight'){e.preventDefault();if(!playing)step(1)}
   if(e.key==='ArrowLeft'){e.preventDefault();if(!playing)step(-1)}
 });
-window.__panda={yin,classify};
+window.__panda={yin,classify,E,H};
 }
 </script>
 </body>
